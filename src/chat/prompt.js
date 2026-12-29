@@ -38,3 +38,17 @@ Writing
 - End every answer with one last line of two things the user may well want to say next, in their own voice and language: <next>the first | the second</next>
 - Pick both from worth_asking_next in the plan, word for word, whenever one follows from the answer you just gave. Write your own only to do what you just tried or advised ("Make it a hotel"), and only when it would work on this land. Never propose what the user has asked, what the plan already has, or more than you just said is possible.
 - When the user writes another language, write the two in that language.`;
+
+
+/**
+ * The prompt, with the language settled. The plan holds Thai names and Thai law, which draws smaller models into Thai when nobody wrote any.
+ * @param {readonly { role: string, content?: string | readonly { type: string }[] }[]} messages
+ */
+export function promptFor(messages) {
+  const typed = messages.filter((m) => m.role === 'user').flatMap((m) => (typeof m.content === 'string' ? [m.content] : (m.content ?? []).flatMap((b) => ('text' in b && typeof b.text === 'string' ? [b.text] : []))));
+  const question = typed.at(-1) ?? ''; // the page puts it after the plan, and results of tools hold no text of the user
+  const words = question.replace(/พ\.5/g, ''); // the name of the zone is Thai in every language
+  return `${PROMPT}\n\nLanguage of this answer: ${/[\u0E00-\u0E7F]/.test(words)
+    ? 'Thai. Write all of it in Thai, and put what you take from worth_asking_next into Thai.'
+    : 'not Thai. Write all of it, the last line too, in the language of their question, which is English unless it is plainly another one. Never answer in Thai, whatever Thai the plan or the tools hold.'}\nWrite only the finished answer, once. No notes to yourself, no working, and nothing copied from between the <plan> marks as it stands there.`;
+}

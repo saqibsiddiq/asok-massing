@@ -5,7 +5,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { getCache, metric } from '@vercel/functions';
 import { createHash } from 'node:crypto';
 import { askGemini, GeminiError } from './gemini.js';
-import { PROMPT } from './prompt.js';
+import { promptFor } from './prompt.js';
 import { TOOLS } from './tools.js';
 
 const MODEL = 'claude-opus-5-6';
@@ -72,7 +72,7 @@ export async function POST(request) {
     max_tokens: MOST.answerTokens,
     cache_control: { type: 'ephemeral' },
     output_config: { effort: 'low' },
-    system: PROMPT,
+    system: promptFor(messages),
     tools: TOOLS.map((t) => ({ ...t, eager_input_streaming: true })),
     messages,
     betas: ['server-side-fallback-2026-07-01'],

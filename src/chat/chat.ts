@@ -1,4 +1,5 @@
 // The talk itself: what was said, and the back and forth with Claude (or Gemini, which speaks through the same messages) while it uses the tools.
+import { parted } from './parted.ts';
 import type { BetaContentBlock, BetaMessageParam, BetaToolResultBlockParam } from '@anthropic-ai/sdk/resources/beta/messages/messages';
 import { create } from 'zustand';
 import { goBackTo, keep, useStore } from '../state/store.ts';
@@ -30,14 +31,6 @@ const DOING: Record<string, string> = {
   change_plan: 'Changing the plan…', what_if: 'Trying it out…', aim_for: 'Finding the size…', try_options: 'Trying the options…', find_plots: 'Looking for land…', open_plot: 'Opening the land…',
   list_neighbours: 'Looking next door…', change_land: 'Changing the land…', read_rule: 'Reading the rule…', show: 'Showing it…', make_file: 'Making the file…',
 };
-/** An answer without its last line, which holds what to ask next. That line is hidden while it is still being written. */
-export function parted(text: string): { text: string; then: string[] } {
-  const line = /<next>([^<]*)(?:<\/next>)?/.exec(text);
-  return {
-    text: text.replace(/\s*<next>[^<]*(?:<\/next>?|<\/?[a-z]*)?/g, '').replace(/\s*<\/?(?:n(?:e(?:x(?:t)?)?)?)?$/, '').trim(),
-    then: line ? line[1].split('|').map((q) => q.trim()).filter((q) => q && q.length <= 60).slice(0, 2) : [],
-  };
-}
 
 let history: BetaMessageParam[] = []; // only ever added to: Claude's thinking belongs to exactly what came before it
 let aside: string[] = []; // what the app answered by itself since Claude last heard

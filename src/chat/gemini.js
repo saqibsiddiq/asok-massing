@@ -1,5 +1,5 @@
 // Lets Google's Gemini answer in place of Claude. The page always sends and gets messages in Claude's form, and this turns them over.
-import { PROMPT } from './prompt.js';
+import { promptFor } from './prompt.js';
 import { TOOLS } from './tools.js';
 
 /** Each has its own free limit, so when one has run out the next is asked. The best comes first, and the slowest last. */
@@ -79,7 +79,7 @@ export function stopOf(why, content) {
 /** @param {string} key @param {readonly Message[]} messages @param {AbortSignal} signal */
 async function open(key, messages, signal) {
   const body = JSON.stringify({
-    systemInstruction: { parts: [{ text: PROMPT }] },
+    systemInstruction: { parts: [{ text: promptFor(messages) }] },
     contents: toGemini(messages),
     tools: [{ functionDeclarations: TOOLS.map((t) => ({ name: t.name, description: t.description, parametersJsonSchema: t.input_schema })) }],
     generationConfig: { maxOutputTokens: ANSWER_TOKENS, thinkingConfig: { thinkingLevel: 'LOW' } },

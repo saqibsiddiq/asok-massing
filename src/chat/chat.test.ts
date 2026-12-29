@@ -1,9 +1,11 @@
 // The parts of the chat that need no page: what a call must look like, what a message must look like, and what a sum of money means.
 import { describe, expect, it } from 'vitest';
+import { parted } from './parted.ts';
 import { checked } from './checked.ts';
 import { moneyIn } from './moneyIn.ts';
 import { addPart, stopOf, toGemini } from './gemini.js';
 import { readMessages, settled } from './server.js';
+import { promptFor } from './prompt.js';
 import { TOOLS } from './tools.js';
 import { fileIn, topicOf, wishOf } from './wish.ts';
 
@@ -112,5 +114,26 @@ describe('things to look at and to take away, asked in plain words', () => {
   it('finds the right file, and leaves the environmental report alone', () => {
     expect(['save it as excel', 'download the 3d model', 'copy the link', 'print a report'].map(fileIn)).toEqual(['spreadsheet', 'model_3d', 'link', 'report']);
     expect(fileIn('get an environmental report')).toBeNull();
+  });
+});
+
+describe('what a small model says by mistake', () => {
+  it('never shows the plan as it was sent, not even while it is still coming in', () => {
+    expect(parted('<plan>{"floors":21}</plan>It has 21 floors.').text).toBe('It has 21 floors.');
+    expect(parted('<plan>{"floors":2').text).toBe('');
+  });
+});
+
+describe('the language of an answer', () => {
+  const asked = (question: string) => [{ role: 'user', content: [{ type: 'text', text: '<plan>{"road":"ถนนอโศกมนตรี","zone":"พ.5"}</plan>' }, { type: 'text', text: question }] }];
+  it('follows what was typed, not the Thai in the plan or in the law', () => {
+    expect(promptFor(asked('Which plot is best for 50 homes?'))).toContain('Never answer in Thai');
+    expect(promptFor(asked('What is zone พ.5?'))).toContain('Never answer in Thai');
+    expect(promptFor(asked('สร้างได้กี่ชั้น'))).toContain('Write all of it in Thai');
+  });
+  it('still knows it after a tool has answered, and changes when the user does', () => {
+    const tool = { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'a', content: 'กฎกระทรวง' }] };
+    expect(promptFor([...asked('How tall?'), { role: 'assistant', content: [] }, tool])).toContain('Never answer in Thai');
+    expect(promptFor([...asked('How tall?'), { role: 'assistant', content: [] }, ...asked('สูงเท่าไร')])).toContain('Write all of it in Thai');
   });
 });
