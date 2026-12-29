@@ -44,7 +44,7 @@ export function planNow(): object {
     ...(input.use === 'mixed' && { shop_floors: input.shopFloors }), ...(input.use === 'hotel' ? { room_m2: input.roomM2 } : { home_m2: input.condoUnitM2 }),
     finish: typed.quality, building_cost_per_m2: `฿${typed.build.toLocaleString('en-US')}`, land_price_per_wah: `฿${typed.landWah.toLocaleString('en-US')}`, other_costs: `${typed.otherPct}% of the building`, sale_price_per_m2: typed.sale === null ? 'not given' : `฿${typed.sale.toLocaleString('en-US')}`,
   };
-  const all = (Object.keys(designs) as DesignId[]).map((id) => { const d = designs[id]; return { id, name: names[id], ...(d?.ok ? short(d.design, input) : { fits: false }) }; });
+  const all = (Object.keys(designs) as DesignId[]).map((id) => { const d = designs[id]; return { id, name: names[id], ...(d?.ok ? { ...short(d.design, input), covers_its_cost_at_per_m2: baht(addUp(site, d.design, typed).breakEven) } : { fits: false }) }; });
   if (!r?.ok) return { ...base, choices, designs: all, shown, problem: 'The design on show does not fit here.' };
   const { design } = r;
   const { farMax } = zoneLimits(site);
@@ -64,7 +64,7 @@ export function planNow(): object {
       rules: design.checks.filter((c) => c.status !== 'not-applicable').map((c) => ({ id: c.id, name: RULE_NAMES[c.id], status: STATUS_NAMES[c.status], measured: checkText(c) })),
     },
     money_from_rough_prices: {
-      to_build: bahtRange(...buildRange(sum)), all_with_land: baht(sum.total), covers_its_cost_at_per_m2: baht(sum.breakEven),
+      to_build: bahtRange(...buildRange(sum)), all_with_land: baht(sum.total), covers_its_cost_at_per_m2: baht(sum.breakEven), land_alone: `${baht(sum.land)}, the same however much or little is built`,
       ...(input.use === 'condo' && { homes_nearby_ask_per_m2: bahtRange(...HOME_SALE) }), verdict: verdict(sum, input.use, typed).text,
     },
   };

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { UseType } from '../rules/types.ts';
 
-const Icon = ({ children, size = 20 }: { children: ReactNode; size?: number }) => (
+export const Icon = ({ children, size = 20 }: { children: ReactNode; size?: number }) => (
   <svg className="icon" viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
 );
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { OWN_PAGE, sizeOf, taken } from '../state/layout.ts';
+import { OWN_PAGE, sizeOf, taken, uiScale } from '../state/layout.ts';
 import { closeFocus, setPanels, useStore } from '../state/store.ts';
 import { endTour, goTo, startTour, steps, useTour } from './tour.ts';
 import { placeCard } from './tourPlace.ts';
@@ -7,7 +7,7 @@ import { placeCard } from './tourPlace.ts';
 /** Brings what the step is about to the top of its own page, when it has to be scrolled to. */
 function bringUp(target: HTMLElement): void {
   const page = target.closest('.scroll');
-  if (page) page.scrollBy({ top: target.getBoundingClientRect().top - page.getBoundingClientRect().top - 12 });
+  if (page) page.scrollBy({ top: (target.getBoundingClientRect().top - page.getBoundingClientRect().top) / uiScale() - 12 });
 }
 
 /** A small card beside the thing it explains. Everything else stays in use while it is open. */

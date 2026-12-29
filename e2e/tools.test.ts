@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Page } from 'playwright-core';
-import { build, button, chooses, edit, example, gets, noErrors, open, pick, state, still, tab } from './app.ts';
+import { build, button, chooses, edit, example, gets, heldNote, noErrors, open, pick, state, still, tab } from './app.ts';
 
 /** How much of the map a shade covers, in triangles, and whether the sun line says it reaches anybody. */
 const shade = async (page: Page) => {
@@ -157,7 +157,17 @@ describe('your own mix', () => {
     expect(mine.open).toBeGreaterThan(most.open + 10);
     expect(mine.gfaM2).toBeLessThan(most.gfaM2);
     expect(await page.locator('.designs').innerText()).toMatch(/Most building[\s\S]*Your mix/);
-    expect(await page.locator('.mix[data-kind=garden] p').innerText()).toContain(`${Math.round(100 - mine.open)}% building`);
+    // Dragged away and dropped back where it was: the note must not stay lying over the next slider.
+    const at = { x: box.x + box.width * 0.75, y: box.y + box.height / 2 };
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.down();
+    await page.mouse.move(at.x + 20, at.y, { steps: 4 });
+    expect(await page.locator('.mix .tip').count()).toBe(1);
+    await page.mouse.move(at.x, at.y, { steps: 4 });
+    await page.mouse.up();
+    await page.waitForTimeout(150);
+    expect(await page.locator('.mix .tip').count()).toBe(0);
+    expect(await heldNote(page, 'Building or garden')).toContain(`${Math.round(100 - mine.open)}% building`);
     await page.waitForTimeout(600);
     await page.reload();
     await page.waitForFunction(() => (window as any).asok?.useStore.getState().ready);
@@ -197,7 +207,7 @@ describe('your own mix', () => {
     expect(two.uses.filter((u) => u === 'retail').length).toBe(2);
     expect(two.uses.at(-1)).toBe('residential');
     expect(two.fails).toBe(0);
-    expect(await page.locator('.mix[data-kind=shops]').innerText()).toMatch(/\d+% homes\s*\d+% shops\s*\(2 of 6 floors\)/);
+    expect(await heldNote(page, 'Homes or shops')).toMatch(/\d+% homes\s*\d+% shops\s*\(2 of 6 floors\)/);
     noErrors(app);
   });
 });

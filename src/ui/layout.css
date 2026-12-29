@@ -16,9 +16,9 @@ main[data-size='phone'][data-bare='true'] .map { height: 100dvh; }
 .panel { position: absolute; z-index: 1; display: flex; flex-direction: column; overflow: hidden; --pad: 18px; }
 .panel > * { flex: none; }
 .panel > .scroll { flex: 0 1 auto; min-height: 0; overflow: auto; }
-.panel.start { top: 12px; left: 12px; width: 360px; height: calc(100dvh - 24px); }
+.panel.start { top: 12px; left: 12px; width: 360px; height: calc(100dvh / var(--ui) - 24px); }
 .panel.start > .scroll { flex: 1; }
-.panel.side { top: 86px; width: 300px; max-height: calc(100dvh - 86px - 144px); animation: arrive 280ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.panel.side { top: 86px; width: 300px; max-height: calc(100dvh / var(--ui) - 86px - 144px); animation: arrive 280ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
 .panel.left { left: 12px; }
 .panel.right { right: 12px; }
 .panel.side > .scroll { padding-top: 2px; }
@@ -107,7 +107,7 @@ main[data-bare='true'] .maplibregl-ctrl-bottom-right .maplibregl-ctrl-group { di
 main[data-street='true'] .maplibregl-ctrl-bottom-right :is(.compassbox, .maplibregl-ctrl-group), main[data-street='true'] .maplibregl-ctrl-bottom-right::before { display: none !important; }
 
 /* ---- Top middle: messages ---- */
-.say { position: absolute; top: 12px; left: var(--middle); z-index: 2; display: grid; justify-items: center; gap: 8px; width: max-content; max-width: min(540px, calc(100vw - var(--left) - var(--right) - 24px)); transform: translateX(-50%); pointer-events: none; }
+.say { position: absolute; top: 12px; left: var(--middle); z-index: 2; display: grid; justify-items: center; gap: 8px; width: max-content; max-width: min(540px, calc(100vw / var(--ui) - var(--left) - var(--right) - 24px)); transform: translateX(-50%); pointer-events: none; }
 main[data-mode='edit'][data-bare='false'] .say { top: 86px; }
 .say .card { display: flex; align-items: center; gap: 10px; margin: 0; padding: 10px 14px; box-shadow: var(--far); pointer-events: auto; }
 .say .card button { flex: none; padding: 2px 7px; border: 0; border-radius: 6px; background: none; color: var(--muted); }
@@ -119,17 +119,18 @@ main:has(.tour) .hint:not(.live, .stop) { display: none; } /* one voice at a tim
 main[data-mode='edit'] .legend { top: 130px; right: auto; left: var(--middle); transform: translateX(-50%); padding: 6px 12px; }
 
 /* ---- Bottom middle: the sun, and the ask box ---- */
-.sunbar { position: absolute; left: var(--middle); bottom: calc(var(--low) + 64px); z-index: 2; width: 380px; max-width: calc(100vw - var(--left) - var(--right) - 24px); padding: 10px 14px; transform: translateX(-50%); }
+.sunbar { position: absolute; left: var(--middle); bottom: calc(var(--low) + 64px); z-index: 2; width: 380px; max-width: calc(100vw / var(--ui) - var(--left) - var(--right) - 24px); padding: 10px 14px; transform: translateX(-50%); }
 main:has(.talk) .sunbar { display: none; }
-.askbar { position: absolute; left: 50%; bottom: var(--low); z-index: 2; display: grid; gap: 10px; width: 560px; max-width: calc(100vw - 672px); transform: translateX(-50%); animation: rise 300ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
-.chips-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 8px; height: 35px; margin: -6px -8px; padding: 6px 8px; overflow: hidden; } /* what does not fit in one row is left out */
-.chips-row button { flex: none; padding: 7px 13px; border: 0; border-radius: 18px; background: var(--paper); box-shadow: var(--near); color: inherit; font-size: 13px; white-space: nowrap; transition: background-color var(--quick), scale var(--quick); }
-.chips-row button:hover { background: #fff; }
-.chips-row .offer { display: flex; align-items: center; padding-right: 4px; border-radius: 18px; background: var(--ink); color: #fff; }
-.chips-row .offer button { padding: 7px 6px 7px 13px; background: none; box-shadow: none; font-weight: 500; }
-.chips-row .offer .shut { padding: 7px 9px; color: rgb(255 255 255 / 70%); }
-main[data-mode='browse'] .askbar { left: var(--middle); max-width: calc(100vw - var(--left) - 24px); }
-main:has(.sunbar) .chips-row, main[data-street='true'] .askbar > .chips-row, main[data-shaping='true'] .askbar > .chips-row { display: none; }
+.askbar { position: absolute; left: 50%; bottom: var(--low); z-index: 2; display: grid; gap: 10px; width: 560px; max-width: calc(100vw / var(--ui) - 672px); transform: translateX(-50%); animation: rise 300ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.ideas { display: grid; padding: 7px; border-radius: 22px; background: var(--paper); box-shadow: var(--far); animation: rise 160ms ease; }
+.ideas:empty { display: none; }
+.ideas > button { padding: 9px 14px; border: 0; border-radius: 15px; background: none; color: inherit; font-size: 14px; text-align: left; }
+.ideas > button:hover, .ideas > button:focus-visible { background: var(--wash); }
+.ideas .offer { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; border-radius: 15px; background: var(--ink); color: #fff; }
+.ideas .offer button { padding: 9px 14px; border: 0; background: none; color: inherit; font-size: 14px; font-weight: 500; }
+.ideas .offer .shut { color: rgb(255 255 255 / 70%); }
+main[data-mode='browse'] .askbar { left: var(--middle); max-width: calc(100vw / var(--ui) - var(--left) - 24px); }
+main:has(.sunbar) .ideas, main[data-shaping='true'] .ideas { display: none; }
 .askbox { display: flex; align-items: center; gap: 8px; height: 54px; padding: 0 8px 0 20px; border-radius: 27px; box-shadow: var(--far); }
 .askbox:focus-within { box-shadow: var(--far), 0 0 0 2px var(--mine); }
 .askbox input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 15px; outline: none; }
@@ -137,7 +138,7 @@ main:has(.sunbar) .chips-row, main[data-street='true'] .askbar > .chips-row, mai
 .askbox button { display: grid; place-items: center; flex: none; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 50%; background: var(--ink); color: #fff; }
 .askbox button:disabled { background: #cfc9bc; }
 .askbox svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.talk { display: flex; flex-direction: column; max-height: min(46dvh, 420px); overflow: hidden; box-shadow: var(--far); animation: rise 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.talk { display: flex; flex-direction: column; max-height: min(46dvh / var(--ui), 420px); overflow: hidden; box-shadow: var(--far); animation: rise 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 .talk header { display: flex; align-items: center; gap: 10px; padding: 9px 8px 5px 16px; color: var(--muted); font-size: 12.5px; }
 .talk header button { margin-left: auto; padding: 4px 9px; border: 0; border-radius: 7px; background: none; color: var(--muted); }
 .talk header button + button { margin-left: 0; }
@@ -194,7 +195,6 @@ main[data-size='mid'] .viewbar { left: var(--left); bottom: calc(var(--low) + 64
 main[data-size='mid'] .sunbar { bottom: calc(var(--low) + 126px); }
 main[data-size='mid'] .maplibregl-ctrl-bottom-right { bottom: calc(var(--low) + 64px) !important; }
 main[data-size='mid'][data-mode='browse'] .maplibregl-ctrl-bottom-right, main[data-size='mid'][data-bare='true'] .maplibregl-ctrl-bottom-right { bottom: 6px !important; }
-:is(main[data-size='mid'], main[data-size='phone']) .askbar:not(:has(.talk)) > .chips-row { display: none; }
 main[data-size='mid'] .streetname { bottom: calc(var(--low) + 128px); }
 main[data-size='mid'] .walk { bottom: calc(var(--low) + 214px); }
 main[data-size='mid'] .photo { bottom: calc(var(--low) + 128px); }
@@ -224,17 +224,17 @@ main[data-size='phone'] .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib { 
 main[data-size='phone'][data-bare='true'] .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib { bottom: 6px; }
 main[data-size='phone']:has(.sunbar) .maplibregl-ctrl-attrib { bottom: calc(var(--sheet) + 200px); }
 main[data-size='phone'] .compass { width: 68px; height: 68px; }
-main[data-size='phone'] .say { top: 72px; left: 10px; justify-items: start; max-width: calc(100vw - 104px); transform: none; } /* beside the compass */
+main[data-size='phone'] .say { top: 72px; left: 10px; justify-items: start; max-width: calc(100vw / var(--ui) - 104px); transform: none; } /* beside the compass */
 main[data-size='phone']:not([data-mode='edit']) .say { top: 50px; }
 main[data-size='phone'] .hint { font-size: 13px; text-align: left; }
 main[data-size='phone'] .legend { top: 10px; right: auto; left: 10px; gap: 10px; padding: 6px 10px; font-size: 12px; }
 main[data-size='phone'][data-mode='edit'] .legend { top: 116px; left: 10px; transform: none; }
-main[data-size='phone'] .sunbar { left: 50%; bottom: calc(var(--sheet) + 64px); max-width: calc(100vw - 20px); padding: 6px 12px; }
+main[data-size='phone'] .sunbar { left: 50%; bottom: calc(var(--sheet) + 64px); max-width: calc(100vw / var(--ui) - 20px); padding: 6px 12px; }
 main[data-size='phone'] .sunbar input { margin: 4px 0 0; }
 main[data-size='phone']:has(.sunbar) :is(.hint, .legend) { display: none; }
-main[data-size='phone'] .barebar { bottom: 40px; max-width: calc(100vw - 20px); gap: 8px; }
+main[data-size='phone'] .barebar { bottom: 40px; max-width: calc(100vw / var(--ui) - 20px); gap: 8px; }
 main[data-size='phone'] .barebar span { overflow: hidden; text-overflow: ellipsis; }
-main[data-size='phone'] .street { height: calc(100dvh - var(--sheet) + 16px); inset: 0 0 auto; }
+main[data-size='phone'] .street { height: calc(100dvh / var(--ui) - var(--sheet) + 16px); inset: 0 0 auto; }
 main[data-size='phone'] .streettop { top: 70px; left: 10px; transform: none; }
 main[data-size='phone'][data-bare='true'] .streettop { top: 10px; }
 main[data-size='phone'] .switch button { padding: 7px 9px; font-size: 13px; }
@@ -242,12 +242,12 @@ main[data-size='phone'] .photo { inset: 116px 8px 78px; }
 main[data-size='phone'] .walk { left: 50%; bottom: 186px; }
 main[data-size='phone'] .streetname { left: 50%; bottom: 104px; }
 main[data-size='phone'][data-bare='true'] .streetname { bottom: 104px; }
-main[data-size='phone'] .street .hint { left: 10px; top: 118px; width: max-content; max-width: calc(100vw - 104px); transform: none; }
+main[data-size='phone'] .street .hint { left: 10px; top: 118px; width: max-content; max-width: calc(100vw / var(--ui) - 104px); transform: none; }
 main[data-size='phone'] .streetcompass { top: 116px; right: 8px; bottom: auto; }
 main[data-size='phone'] .middle { width: 14px; height: 14px; }
 main[data-size='phone'] .middle::before { inset: 3px; }
 main[data-size='phone'] .sunlost ol { max-height: 66px; margin: 4px 0; }
-main[data-size='phone'] .tour { top: auto; bottom: 68px; left: 10px; width: calc(100vw - 20px); position: fixed; }
+main[data-size='phone'] .tour { top: auto; bottom: 68px; left: 10px; width: calc(100vw / var(--ui) - 20px); position: fixed; }
 main[data-size='phone'] .compare { font-size: 13px; }
 main[data-size='phone'] .compare > div { padding: 0 14px; }
 main[data-size='phone'] .compare :is(th, td) { padding-right: 9px; }
@@ -262,10 +262,74 @@ main[data-size='mid']:has(.talk) :is(.viewbar, .maplibregl-ctrl-bottom-right) { 
 .answers label { display: inline-flex; align-items: center; gap: 6px; padding: 3px 0; cursor: pointer; }
 .answers input { margin: 0; accent-color: var(--ink); }
 main[data-size='mid'][data-mode='edit'][data-bare='false'] .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib { position: fixed; right: 8px; bottom: 6px; }
-main[data-mode='draw']:not([data-size='phone']) .panel.start { height: auto; max-height: calc(100dvh - 24px); }
+main[data-mode='draw']:not([data-size='phone']) .panel.start { height: auto; max-height: calc(100dvh / var(--ui) - 24px); }
 @media (min-width: 721px) and (max-width: 930px) { /* no room beside the view buttons, so the compass goes up under the top bar */
   main[data-size='mid'][data-mode='edit'][data-bare='false'] .maplibregl-ctrl-bottom-right { top: 86px; bottom: auto !important; }
-  main[data-size='mid'][data-mode='edit'][data-bare='false'] .say, main[data-size='mid'] .street .hint { left: calc(var(--left) + 4px); max-width: calc(100vw - var(--left) - 128px); transform: none; justify-items: start; }
+  main[data-size='mid'][data-mode='edit'][data-bare='false'] .say, main[data-size='mid'] .street .hint { left: calc(var(--left) + 4px); max-width: calc(100vw / var(--ui) - var(--left) - 128px); transform: none; justify-items: start; }
   main[data-size='mid'] .streettop { left: calc(var(--left) + 4px); transform: none; }
   main[data-size='mid'] .streetcompass { top: 90px; right: 12px; bottom: auto; }
 }
+/* The chat needs the room of the view buttons on a small window. */
+:is(main[data-size='mid'], main[data-size='phone']):has(.askbar :is(.talk, .ideas)) .viewbar { visibility: hidden; }
+
+/* ---- The demo ---- */
+.demoshield { position: absolute; inset: 0; z-index: 7; }
+.demoring { z-index: 8; transition: transform 240ms ease, width 240ms ease, height 240ms ease; }
+.demo { position: absolute; bottom: var(--low); left: 50%; z-index: 9; box-sizing: border-box; width: 520px; max-width: calc(100vw / var(--ui) - 20px); padding: 16px 20px 12px; border-radius: 22px; background: var(--ink); color: #fff; box-shadow: var(--far); transform: translateX(-50%); animation: fade 240ms ease; }
+.demobar { display: flex; gap: 4px; margin-bottom: 12px; }
+.demobar i { flex: 1; height: 3px; overflow: hidden; border-radius: 2px; background: rgb(255 255 255 / 24%); }
+.demobar i[data-done='true'], .demobar b { background: #fff; }
+.demobar b { display: block; height: 100%; transform-origin: left; animation: demofill linear both; }
+.demo[data-paused='true'] .demobar b { animation-play-state: paused; }
+@keyframes demofill { from { transform: scaleX(0); } }
+.demowords { min-height: 70px; animation: fade 260ms ease; }
+.demo h2 { margin: 0 0 3px; font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
+.demo p { margin: 0; color: rgb(255 255 255 / 84%); font-size: 14.5px; line-height: 1.45; }
+.demo footer { display: flex; justify-content: flex-end; gap: 4px; margin-top: 8px; }
+.demo button { padding: 8px 14px; border: 0; border-radius: 999px; background: none; color: #fff; font-weight: 500; }
+.demo button:hover:not(:disabled) { background: rgb(255 255 255 / 14%); }
+.demo button:disabled { opacity: 0.35; }
+.demo button.next { background: #fff; color: var(--ink); font-weight: 600; }
+.demo button.next:hover { background: #ece8df; }
+.demo .demoskip { margin: 0 auto 0 -14px; color: rgb(255 255 255 / 74%); }
+.demo :focus-visible { outline: 2px solid #8fb1ff; outline-offset: 2px; }
+main[data-demo] :is(.hint, .say) { display: none; }
+main[data-demo='on'] .askbar { visibility: hidden; }
+main#tool[data-demo]:not([data-size='phone']) .sunbar { bottom: calc(var(--low) + 190px); }
+main[data-demo] .near-label { display: none; }
+main[data-demo='ask']:not([data-size='phone']) .askbar { bottom: calc(var(--low) + 190px); }
+main[data-size='phone'] .demo { bottom: 10px; width: calc(100vw / var(--ui) - 20px); padding: 14px 16px 10px; }
+main[data-size='phone'] .demoend button { flex: auto; padding: 9px 8px; font-size: 13px; white-space: nowrap; }
+main[data-size='phone'] .demo[data-top='true'] { top: 66px; bottom: auto; }
+@media (prefers-reduced-motion: reduce) { .demobar b, .demowords, .demoring { animation: none; transition: none; } }
+
+/* ---- How sure is it? ---- */
+dialog.about.sure { width: min(560px, calc(100vw / var(--ui) - 24px)); border-radius: 26px; background: #fff; box-shadow: 0 0 0 1px rgb(27 25 22 / 6%), 0 24px 64px rgb(27 25 22 / 28%); font-size: 14px; animation: surein 320ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes surein { from { opacity: 0; translate: 0 14px; } }
+.sure > div { padding: 24px; }
+.sure header { align-items: flex-start; gap: 14px; }
+.sure header > svg { flex: none; }
+.sure header p { margin: 2px 0 0; color: var(--muted); text-wrap: pretty; }
+.sure header button { display: grid; flex: none; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--wash); }
+.sure header button:hover { background: #e6e0d4; }
+.sure .ways { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 22px; }
+.sure .ways button { display: inline-flex; flex: auto; align-items: center; justify-content: center; gap: 6px; padding: 10px 16px; border: 0; border-radius: 999px; background: var(--wash); color: var(--ink); font-weight: 600; transition: background var(--quick), scale var(--quick); }
+.sure .ways button:hover { background: #e6e0d4; }
+.sure .ways button:active { scale: 0.97; }
+.sure .ways .main { background: var(--ink); color: #fff; }
+.sure .ways .main:hover { background: #3a362f; }
+.sure h3.how { margin: 0 0 10px; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
+.sure section { margin-top: 8px; padding: 14px 16px; border-radius: 18px; background: #f3f8f4; }
+.sure section[data-kind='guess'] { background: #fdf6ec; }
+.sure section[data-kind='made'] { background: #f6f4ef; }
+.sure section h3 { display: flex; align-items: center; justify-content: flex-start; gap: 9px; margin: 0 0 8px; font-size: 14.5px; font-weight: 600; }
+.sure section i { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #d5ead9; color: var(--good); }
+.sure section[data-kind='guess'] i { background: #f8e2c0; color: var(--ask); }
+.sure section[data-kind='made'] i { background: #e6e0d4; color: var(--muted); }
+.sure dl { display: grid; gap: 5px; margin: 0; }
+.sure dl > div { display: grid; grid-template-columns: 100px 1fr; gap: 12px; }
+.sure dt { font-weight: 600; }
+.sure dd { margin: 0; color: var(--muted); text-wrap: pretty; }
+.sure .fine { margin-top: 16px; padding-top: 0; border: 0; text-align: center; }
+@media (max-width: 480px) { .sure > div { padding: 18px; } .sure dl > div { grid-template-columns: 82px 1fr; gap: 10px; } }
+@media (prefers-reduced-motion: reduce) { dialog.about.sure { animation: none; } }

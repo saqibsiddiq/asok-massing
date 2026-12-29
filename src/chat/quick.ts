@@ -1,14 +1,18 @@
 // The questions people ask most, answered by the app's own sums. They cost nothing and work even when the chat is switched off.
 import { outcome, shownDesign, withGarden, withJust } from './aim.ts';
+import { aboutOf, AS_USE, ideasFor, worthAsking } from './ideas.ts';
+import type { Act, Facts, Idea } from './ideas.ts';
+import { DESIGN_IDS } from '../design/index.ts';
 import { areaText } from '../land/words.ts';
 import { addUp, baht, bahtRange, buildRange, HOME_SALE, pricesFor, verdict } from '../money/money.ts';
 import { lawOf } from '../rules/law.ts';
+import { roomsIn } from '../rules/limits.ts';
 import type { RuleId } from '../rules/types.ts';
-import { findIdeas, undo, useStore } from '../state/store.ts';
+import { besides, findIdeas, tryPlan, undo, useStore } from '../state/store.ts';
 import { checkText, RULE_NAMES, STATUS_NAMES } from '../ui/checkText.ts';
 import { optionsOf } from '../ui/compare.ts';
-import { floorsIn, gain, heightText, landSplit, reportFor, roomFor, whyNotBigger } from '../ui/plainText.ts';
-import { findPlots } from './find.ts';
+import { areasOf, floorsIn, gain, heightText, homesIn, landSplit, reportFor, roomFor, whyNotBigger } from '../ui/plainText.ts';
+import { findPlots, searchLand } from './find.ts';
 import type { Wanted } from './find.ts';
 import { roadsOf } from './plan.ts';
 import { runTool } from './run.ts';
@@ -16,16 +20,36 @@ import type { Outcome } from './run.ts';
 import { fileIn, isQuestion, plainOf, topicOf, kindIn, wishOf } from './wish.ts';
 import type { Topic, Wish } from './wish.ts';
 
-export interface Quick { text: string; steps: Outcome[] }
+export interface Quick { text: string; steps: Outcome[]; then?: Idea[] } // `then` is what follows from just this answer
 type Answer = (stop: AbortSignal) => Promise<Quick>;
 
-export const ASKS = { higher: 'Why can’t I go higher?', money: 'Will it make money?', more: 'What would get me more?', hotel: 'Make it a hotel', homes: 'Make it homes', find: 'Find land for 50 homes' } as const;
+/** What decides which questions are worth asking. Null while no plan is open. */
+function facts(): Facts | null {
+  const { mode, input, site, designs, shown, prices } = useStore.getState();
+  if (mode !== 'edit' || !input || !site) return null;
+  const fits = optionsOf(designs, input.openPct);
+  const design = fits.find((o) => o.id === shown)?.design;
+  const { road } = site.governing;
+  const typed = pricesFor(site, prices);
+  const sum = design && addUp(site, design, typed);
+  const bad = sum ? verdict(sum, site.use, typed).bad : null;
+  return {
+    use: input.use, floors: design ? floorsIn(design) : 0, tallM: design ? Math.max(...design.buildings.map((b) => b.topM)) : 0, garden: design ? landSplit(design).garden : 0,
+    askedGarden: input.openPct > 0, budget: !!input.floorCapM2, buildM: (sum?.build ?? 0) / 1e6, pays: bad === null ? null : !bad,
+    fits: fits.filter((o) => o.id !== shown), shows: !!design, guess: road.widthSource === 'user' ? null : road.name ?? '',
+    nextDoor: besides(input).some((p) => p.kind !== 'protected'), report: !!design && !!reportFor(design, input), toCheck: design?.checks.filter((c) => c.status === 'needs-verification').length ?? 0, simple: typed.quality === 'simple',
+  };
+}
+/** How to answer the questions the app has proposed. */
+const proposed = new Map<string, Idea>();
+const propose = (list: readonly Idea[]): string[] => { for (const i of list) proposed.set(i.q, i); return list.map(({ q }) => q); };
 
 /** What is worth asking now, best first. */
-export function askable(): string[] {
-  const { mode, input, site } = useStore.getState();
-  if (mode !== 'edit' || !input || !site) return [ASKS.find, 'Find land for 200 homes', 'Find land for a hotel'];
-  return [ASKS.higher, input.use === 'hotel' ? ASKS.homes : ASKS.hotel, ASKS.money, ASKS.find];
+export function askable(asked: readonly string[] = [], changed = false, besides: readonly string[] = []): string[] {
+  const { input } = useStore.getState();
+  const last = asked.at(-1);
+  const offered = besides.map((q) => proposed.get(q)?.about); // one button for each subject
+  return propose(ideasFor(facts(), asked, last === undefined ? null : changed ? 'change' : proposed.get(last)?.about ?? aboutOf(last, input?.use ?? 'condo')).filter((i) => !offered.includes(i.about)));
 }
 
 /** What a change would add, in the middle of a sentence. */
@@ -40,7 +64,7 @@ const higher: Answer = async (stop) => {
   const { runs, most } = heightText(tall, numbers);
   const [idea] = await findIdeas(input, useStore.getState().shown, stop);
   const more = idea && (idea.land ? `Adding ${areaText(idea.land.areaM2)} next door would give ${extra(idea.before, idea.after, input)}.` : `If ${idea.road!.name ?? 'the side road'} is really ${idea.road!.widthM} m wide, you would get ${extra(idea.before, idea.after, input)}.`);
-  return { text: [`This one is ${Math.round(tall)} m tall. ${whyNotBigger(design.stoppedBy, site)}`, runs ?? `The limit is ${most} everywhere on this land.`, more].filter(Boolean).join('\n\n'), steps: [] };
+  return { text: [`This one is ${Math.round(tall)} m tall. ${whyNotBigger(design.stoppedBy, site)}`, runs ?? `The limit is ${most} everywhere on this land.`, more].filter(Boolean).join('\n\n'), steps: [], ...(idea?.land && { then: [JOIN] }) };
 };
 
 const money: Answer = async () => {
@@ -58,8 +82,121 @@ const more: Answer = async (stop) => {
   if (!now) return NONE;
   const ideas = (await findIdeas(now.input, useStore.getState().shown, stop)).slice(0, 3);
   if (!ideas.length) return { text: 'We tried the land next door and wider roads. None of them would get you a bigger building.', steps: [] };
-  return { text: ideas.map(({ land, road, before, after }) => `${land ? `Add ${areaText(land.areaM2)} next door` : `If ${road!.name ?? 'the side road'} is ${road!.widthM} m wide`}: ${gain(before, after, now.input)}`).join('\n'), steps: [] };
+  return { text: ideas.map(({ land, road, before, after }) => `- ${land ? `Add ${land.name ? `${land.name}, ` : ''}${areaText(land.areaM2)} next door` : `If ${road!.name ?? 'the side road'} is ${road!.widthM} m wide`}: ${gain(before, after, now.input)}`).join('\n') + (ideas.some((i) => i.land) ? '\n\nSomebody owns that land, so you would have to buy it first.' : ''), steps: [], ...(ideas.some((i) => i.land) && { then: [JOIN] }) };
 };
+
+/** What each square metre has to bring in, and what would lower that. */
+const pay: Answer = async (stop) => {
+  const now = shownDesign();
+  if (!now) return NONE;
+  const { design, input, site } = now;
+  const { prices, designs, shown } = useStore.getState();
+  const typed = pricesFor(site, prices);
+  const sum = addUp(site, design, typed);
+  const most = typed.sale ?? (site.use === 'condo' ? HOME_SALE[1] : null);
+  if (most === null) return money(stop);
+  const ways: { what: string; costs: number; idea?: Idea }[] = optionsOf(designs, input.openPct).filter((o) => o.id !== shown)
+    .map((o) => ({ what: `The ${o.name.toLowerCase()} instead`, costs: addUp(site, o.design, typed).breakEven, idea: { q: `Show the ${o.name.toLowerCase()}`, about: 'designs', act: { do: 'set', given: { design: o.id } } } }));
+  const attempt = (what: string, idea: Idea, ...of: Parameters<typeof tryPlan>) => {
+    const made = tryPlan(...of);
+    const r = made?.designs[shown];
+    if (made && r?.ok) ways.push({ what, idea, costs: addUp(made.site, r.design, pricesFor(made.site, made.prices)).breakEven });
+  };
+  if (typed.quality !== 'simple') attempt('A simple finish', SIMPLE, {}, { prices: { quality: 'simple' } });
+  if (input.floorCapM2) attempt('No budget limit', { q: 'Take the budget limit off', about: 'budget', act: { do: 'set', given: { budget_million_baht: 0 } } }, { budget: 0 });
+  if (input.openPct) attempt('No extra garden', { q: 'Take the extra garden off', about: 'garden', act: { do: 'set', given: { open_land_pct: 0 } } }, { openPct: 0 });
+  const idea = (await findIdeas(input, shown, stop)).find((i) => i.land);
+  if (idea) ways.push({ what: `${areaText(idea.land!.areaM2)} more land from next door`, costs: addUp({ ...site, landM2: idea.after.metrics.landM2 }, idea.after, typed).breakEven, idea: JOIN });
+  const good = ways.filter((w) => w.costs < 0.99 * sum.breakEven).sort((a, b) => a.costs - b.costs).slice(0, 3);
+  const best = good[0]?.costs ?? sum.breakEven;
+  const against = typed.sale === null ? `Homes nearby are offered at ${bahtRange(...HOME_SALE)}.` : `Your price is ${baht(typed.sale)}.`;
+  return {
+    text: [
+      `To pay for everything, each square metre sold has to bring in **${baht(sum.breakEven)}**. ${against}`,
+      good.length ? `What would lower it:\n${good.map((w) => `- ${w.what}: **${baht(w.costs)}**`).join('\n')}` : 'We tried the other designs, a simple finish and the land next door. None of them lowers it.',
+      `${best > most ? 'So nothing we tried is enough by itself.' : sum.breakEven > most ? 'The best of these comes within reach of that price.' : ''} The land alone is about ${baht(sum.land)} of the ${baht(sum.total)}. All prices are rough guesses, and you can change them under Money.`.trim(),
+    ].join('\n\n'),
+    steps: [], then: good.flatMap((w) => (w.idea ? [w.idea] : [])).slice(0, 1),
+  };
+};
+const JOIN: Idea = { q: 'Add the best land next door', about: 'land', act: { do: 'join' } };
+const SIMPLE: Idea = { q: 'Use a simple finish', about: 'finish', act: { do: 'set', given: { finish: 'simple' } } };
+
+interface Tried { name: string; fits?: false; floors: number; room_for: string; garden: string; to_build: string; covers_its_cost_at_per_m2: string }
+/** Works out another choice and sets it beside the plan. Nothing changes. */
+const attempted = (given: Record<string, unknown>): Answer => async (stop) => {
+  const now = shownDesign();
+  if (!now) return NONE;
+  const [as, was] = await Promise.all([given, {}].map((g) => runTool('what_if', Object.keys(g).length ? g : { budget_million_baht: now.input.floorCapM2 ? (now.input.floorCapM2 * pricesFor(now.site, useStore.getState().prices).build) / 1e6 : 0 }, stop)));
+  if (as.bad || was.bad) return { text: String(as.bad ? as.tell : was.tell), steps: [] };
+  const at = DESIGN_IDS.indexOf(useStore.getState().shown);
+  const list = (as.tell as { designs: Tried[] }).designs;
+  const then = list[at].fits === false ? list.find((d) => d.fits !== false) : list[at];
+  const before = (was.tell as { designs: Tried[] }).designs[at];
+  if (!then) return { text: 'Nothing would fit on this land like that. Your plan is unchanged.', steps: [] };
+  if (JSON.stringify(then) === JSON.stringify(before)) return { text: `That would change nothing: still ${before.floors} floors and ${before.room_for}. ${whyNotBigger(now.design.stoppedBy, now.site)}`, steps: [] };
+  const use = given.use as keyof typeof AS_USE | undefined;
+  const q = use ? `Make it ${AS_USE[use]}` : given.garden_pct !== undefined ? `Make the garden ${parseInt(then.garden)}%` : given.finish ? SIMPLE.q
+    : given.budget_million_baht ? `Set the budget to ฿${(given.budget_million_baht as number).toLocaleString('en-US')} million` : 'Take the budget limit off';
+  const got = parseInt(then.garden);
+  const moved = given.garden_pct !== undefined && Math.abs(got - (given.garden_pct as number)) >= 3;
+  const same = then.floors === before.floors && then.room_for === before.room_for;
+  const line = (what: string, of: 'garden' | 'to_build' | 'covers_its_cost_at_per_m2') => (then[of] === before[of] ? [] : [`- ${what} ${then[of].replace(' of the land', '')}, now ${before[of].replace(' of the land', '')}`]);
+  return {
+    text: [
+      `${then === list[at] ? '' : `This design would not fit, but the ${then.name.toLowerCase()} would. `}${same ? `The size stays the same: ${then.floors} floors and ${then.room_for}.` : `It would have **${then.floors} floors** and ${then.room_for}. Your plan now has ${before.floors} floors and ${before.room_for}.`}`,
+      [...line('Garden:', 'garden'), ...line('To build:', 'to_build'), ...line('Each m² sold has to bring in', 'covers_its_cost_at_per_m2')].join('\n'),
+      `${moved ? `${got}% is the closest this land gets to ${given.garden_pct as number}% garden. ` : ''}Nothing has changed yet, and the prices are rough.`,
+    ].join('\n\n'),
+    steps: [], then: [{ q, about: 'change', act: { do: 'set', given: { ...given, ...(given.garden_pct !== undefined && { garden_pct: got }), ...(then !== list[at] && { design: DESIGN_IDS[list.indexOf(then)] }) } } }],
+  };
+};
+
+/** What a wrong guess of the road width would do, both ways. */
+const roadWrong: Answer = async () => {
+  const now = shownDesign();
+  if (!now) return NONE;
+  const { road } = now.site.governing;
+  const { shown } = useStore.getState();
+  const name = road.name ?? 'The road';
+  const lines = [-2, 2].flatMap((by) => {
+    const roadM = road.rowWidthM + by;
+    if (roadM < 1) return [];
+    const r = tryPlan({}, { roadM })?.designs[shown];
+    return [`- ${roadM} m: ${r?.ok ? `${floorsIn(r.design)} floors, ${roomFor(r.design, now.input)}` : 'this design would not fit'}`];
+  });
+  return { text: `We guessed ${road.rowWidthM} m for ${name}, which gives ${floorsIn(now.design)} floors and ${roomFor(now.design, now.input)}. If it is really:\n${lines.join('\n')}\n\nMeasure from the plots on one side to the plots on the other, then type it in, like “the road is ${road.rowWidthM + 2} m wide”.`, steps: [] };
+};
+
+const sunTaken: Answer = async (stop) => {
+  if (!shownDesign()) return NONE;
+  const step = await runTool('show', { sun_hour: 15, sun_season: 'dec' }, stop);
+  const t = step.tell as { neighbours_that_lose_sun_over_the_whole_day?: number; note?: string; most_affected_over_the_day?: { name: string; away: string; hours_of_sun_a_day: { today: number; with_this_building: number } }[] };
+  const many = t.neighbours_that_lose_sun_over_the_whole_day;
+  const [worst] = t.most_affected_over_the_day ?? [];
+  return { text: step.bad ? String(step.tell) : many === undefined ? t.note ?? 'The shade is on the map.' : !many ? 'On a December day no neighbour loses a noticeable amount of sun. The map shows the shade at 3 pm.'
+    : `On a December day **${many} ${many === 1 ? 'neighbour loses' : 'neighbours lose'} sun**.${worst ? ` The most: ${worst.name}, ${worst.away}, from ${worst.hours_of_sun_a_day.today} to ${worst.hours_of_sun_a_day.with_this_building} hours a day.` : ''}\n\nThe map shows the shade at 3 pm. The heights of many buildings around are estimates.`, steps: step.bad ? [] : [step] };
+};
+
+/** The empty pieces with room for the most homes. */
+const biggest: Answer = async (stop) => {
+  const { enough } = await searchLand({ use: 'condo' }, stop);
+  const plots = enough.sort((a, b) => b.rooms - a.rooms).slice(0, 3);
+  return { text: plots.length ? `These hold the most homes, out of ${enough.length} pieces that look empty and could be built on. Nobody says they are for sale.` : 'We found no empty land that can be built on.', steps: plots.length ? [{ say: `Compared ${enough.length} pieces of land`, tell: null, plots }] : [] };
+};
+
+/** Answers a question the app proposed itself. */
+function answerTo(act: Act): Answer {
+  switch (act.do) {
+    case 'try': return attempted(act.given);
+    case 'set': return async (stop) => { const step = await runTool('change_plan', act.given, stop); return { text: step.bad ? String(step.tell) : outcome(), steps: step.bad ? [] : [step] }; };
+    case 'topic': return told(act.topic);
+    case 'find': return find(act);
+    case 'join': return grant({ plan: {}, land: 'add' });
+    case 'street': return grant({ plan: {}, show: { view: 'street' } });
+    default: return { pay, higher, more, road: roadWrong, sun: sunTaken, biggest }[act.do];
+  }
+}
 
 const grant = (wish: Wish): Answer => async (stop) => {
   const { input, site } = useStore.getState();
@@ -166,13 +303,46 @@ const undone: Answer = async (stop) => {
   return { text: 'Done. The last change is gone.', steps: [] };
 };
 
+/** Whether this land can give what a wish asks for, so no button offers what cannot be. */
+function possible({ homes, floors, garden }: Wish): boolean {
+  const now = shownDesign();
+  if (!now) return true;
+  if (homes !== undefined || floors !== undefined) {
+    const r = tryPlan({ budget: 0 })?.designs[useStore.getState().shown];
+    if (!r?.ok) return false;
+    const { residential = 0, hotel = 0 } = areasOf(r.design);
+    if (floors !== undefined && floors > floorsIn(r.design)) return false;
+    if (homes !== undefined && homes > (hotel ? roomsIn(hotel, now.input.roomM2) : residential ? homesIn(residential, now.input.condoUnitM2) : 0)) return false;
+  }
+  if (typeof garden === 'number') {
+    const r = tryPlan({ openPct: 100 - landSplit(now.design).built + garden - landSplit(now.design).garden })?.designs[useStore.getState().shown];
+    return !!r?.ok && Math.abs(landSplit(r.design).garden - garden) < 6;
+  }
+  return true;
+}
+/** Of what the AI proposes next, only what the app knows how to answer or this land can really give. Other languages pass, since the app reads only English. */
+export function vetted(list: readonly string[], asked: readonly string[]): string[] {
+  const { mode, input } = useStore.getState();
+  const use = mode === 'edit' ? input?.use ?? null : null;
+  const plain = (q: string) => plainOf(q).replace(/[?.!]/g, '');
+  return worthAsking(list, asked, use).flatMap((q) => {
+    const known = [...proposed.keys()].find((k) => plain(k) === plain(q));
+    if (known) return [known];
+    if (/[^\p{Script=Latin}\P{L}]/u.test(q)) return [q];
+    const wish = use && wishOf(q, use);
+    return wish && !wish.show && possible(wish) ? [q] : [];
+  });
+}
+export { propose };
+
 /** The answer to a question the app understands without Claude, or null. `sure` is for exact matches only. */
 export function understand(text: string, sure: boolean): Answer | null {
   const t = plainOf(text);
-  const exact = (Object.values(ASKS) as string[]).concat(askable()).includes(text);
+  const ours = proposed.get(text);
+  if (ours) return answerTo(ours.act);
   const editing = useStore.getState().mode === 'edit';
   const simple = editing && t.split(' ').length <= 7 && !isQuestion(t) && !/\b(and|then|but|with|make|change|if)\b/.test(t); // one thing to look at, so there is nothing to think about
-  if (sure && !exact && !(simple && (wishOf(t, useStore.getState().input!.use)?.show || fileIn(t)))) return null;
+  if (sure && !(simple && (wishOf(t, useStore.getState().input!.use)?.show || fileIn(t)))) return null;
   if (/^undo\b/.test(t)) return undone;
   const use = kindIn(t);
   if (/\b(find|search|look for|where)\b/.test(t) && /\b(land|plots?|site|place|where)\b/.test(t)) {

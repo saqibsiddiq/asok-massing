@@ -5,7 +5,7 @@ import { goBackTo, keep, useStore } from '../state/store.ts';
 import type { Kept } from '../state/store.ts';
 import type { Found } from './find.ts';
 import { planNow } from './plan.ts';
-import { ASKS, LOST, understand } from './quick.ts';
+import { askable, LOST, propose, understand, vetted } from './quick.ts';
 import { runTool } from './run.ts';
 
 const URL = `${import.meta.env.BASE_URL}api/chat`;
@@ -104,7 +104,7 @@ async function askClaude(id: number, question: string, signal: AbortSignal): Pro
   if (history.length > REFRESH) history = [];
   const talk = [...history];
   const heard = aside.length ? [{ type: 'text' as const, text: `<answered_by_the_app>\n${aside.join('\n')}\n</answered_by_the_app>` }] : [];
-  talk.push({ role: 'user', content: [{ type: 'text', text: `<plan>\n${JSON.stringify(planNow())}\n</plan>` }, ...heard, { type: 'text', text: question }] });
+  talk.push({ role: 'user', content: [{ type: 'text', text: `<plan>\n${JSON.stringify({ ...planNow(), worth_asking_next: askable(get().said.map((s) => s.asked)).slice(0, 8) })}\n</plan>` }, ...heard, { type: 'text', text: question }] });
   let before = ''; // words from earlier rounds of this answer
   for (let round = 0; round < ROUNDS; round++) {
     const { content, stop: why } = await hear(talk, (text) => { const now = parted(before + text); patch(id, { text: now.text, ...(now.text && { doing: null }) }); }, signal);
@@ -112,9 +112,10 @@ async function askClaude(id: number, question: string, signal: AbortSignal): Pro
     talk.push({ role: 'assistant', content });
     const words = content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('').trim();
     if (words) before += `${words}\n\n`;
-    patch(id, parted(before));
+    patch(id, { text: parted(before).text });
     if (why === 'max_tokens') throw new Failed('cut');
     if (why !== 'tool_use') { // only a finished call may be carried out
+      patch(id, { then: vetted(parted(before).then, get().said.map((s) => s.asked)) });
       history = talk;
       aside = [];
       return;
@@ -137,8 +138,8 @@ async function askClaude(id: number, question: string, signal: AbortSignal): Pro
 
 /** An answer from the app's own sums. */
 async function answerSelf(id: number, question: string, own: NonNullable<ReturnType<typeof understand>>, signal: AbortSignal): Promise<void> {
-  const { text: answer, steps } = await own(signal);
-  patch(id, { text: answer, steps: steps.map((s) => s.say), plots: steps.flatMap((s) => s.plots ?? []) });
+  const { text: answer, steps, then = [] } = await own(signal);
+  patch(id, { text: answer, then: propose(then), steps: steps.map((s) => s.say), plots: steps.flatMap((s) => s.plots ?? []) });
   aside.push(`Asked: ${question}\nAnswered: ${answer}`);
 }
 
@@ -206,10 +207,9 @@ export function newTalk(): void {
 }
 export const setOpen = (open: boolean) => useChat.setState({ open });
 
-/** What to ask next, after an answer. */
+const NEXT = 3;
+/** What to ask next: first what follows from this answer, then what the plan itself makes worth asking. */
 export function next(said: Said): readonly string[] {
-  if (said.then.length) return said.then;
-  const editing = useStore.getState().mode === 'edit';
-  const some = !editing ? [] : said.after ? [ASKS.higher, ASKS.money] : [ASKS.more, ASKS.money, ASKS.higher];
-  return some.filter((q) => q !== said.asked).slice(0, 2);
+  const asked = get().said.map((s) => s.asked);
+  return [...new Set([...said.then.filter((q) => !asked.includes(q)), ...askable(asked, !!said.after, said.then)])].slice(0, NEXT);
 }

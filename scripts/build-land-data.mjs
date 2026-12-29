@@ -123,6 +123,7 @@ function noGo({ t }) {
   if (t.military) return 'military';
   if (t.leisure === 'park' || t.landuse === 'recreation_ground') return 'park';
   if (t.tourism === 'museum' || (t.historic && t.historic !== 'wayside_shrine')) return 'heritage';
+  if (/^(train_)?station$/.test(b) || t.railway === 'station' || t.public_transport === 'station') return 'utility'; // the BTS stations stand over the road
   if (t.landuse === 'railway' || t.power === 'substation' || t.man_made === 'water_works') return 'utility';
   return null;
 }

@@ -36,8 +36,8 @@ describe('answers without Claude', () => {
     const app = await open();
     const { page } = app;
     await example(page);
-    await box(page).focus(); // good questions wait until somebody turns to the box
-    await button(page, 'Why can’t I go higher?').click();
+    await box(page).click(); // good questions wait until somebody clicks the box
+    await page.locator('.ideas').getByRole('button', { name: /^Why (only|not higher)/ }).click();
     await talk(page).locator('.words[aria-busy="false"]').waitFor();
     const m = /Height\s*(\d+) of (\d+) m/.exec(await (await fold(page, 'rules')).innerText())!;
     expect(await last(page)).toContain(`${m[1]} m tall`);

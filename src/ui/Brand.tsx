@@ -1,13 +1,10 @@
 /** The name in one place, so it is easy to change. */
-export const NAME = 'Plotform';
+export const NAME = 'Setback';
 
-/** A stepped tower standing on its plot. */
+/** Three floors stepping back along the legal slope. One colour: it takes the colour of the text around it. */
 export const Logo = ({ size = 26 }: { size?: number }) => (
   <svg viewBox="0 0 32 32" width={size} height={size} aria-hidden="true" className="logo">
-    <rect width="32" height="32" rx="7" fill="#1b1916" />
-    <path d="M9 23V13h5V7h9v16z" fill="#faf9f6" />
-    <path d="M14 13h9M14 18h9M9 18h5" stroke="#1b1916" strokeWidth="1.4" />
-    <path d="M5.5 25.5h21" stroke="#5b8cff" strokeWidth="2.2" strokeLinecap="round" />
+    <path fill="currentColor" d="M4 3h8l4 7H4zM4 12.5h13.4l4 7H4zM4 22h18.9l4 7H4z" />
   </svg>
 );
 

@@ -52,7 +52,8 @@ describe('the tour', () => {
     const app = await open();
     const { page } = app;
     expect(await card(page).count()).toBe(0);
-    await button(page, 'Take a one-minute tour').click();
+    await button(page, 'How sure is it?').click();
+    await button(page, 'Show me around').click();
     await card(page).waitFor();
     await still(page);
     for (let i = 1; i <= 8; i++) {
@@ -75,7 +76,7 @@ describe('the tour', () => {
     const { page } = await open();
     await example(page);
     const offer = page.locator('.offer');
-    await page.getByLabel('Ask, or say what to change').focus();
+    await page.getByLabel('Ask, or say what to change').click();
     await page.waitForTimeout(1300);
     const at = (await offer.boundingBox())!;
     for (const s of ['.viewbar', '.legend', '.hint', '.compassbox']) {
@@ -97,7 +98,8 @@ describe('the tour', () => {
   it('keeps off the map on a phone, with what it explains in view above it', async () => {
     const app = await open({ width: 390, height: 844 });
     const { page } = app;
-    await button(page, 'Take a one-minute tour').click();
+    await button(page, 'How sure is it?').click();
+    await button(page, 'Show me around').click();
     await card(page).waitFor();
     await still(page);
     for (let i = 1; i <= 8; i++) {

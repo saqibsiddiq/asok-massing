@@ -15,9 +15,9 @@
   .c-menu > button, .c-pair button { border: 0; background: none; color: inherit; font: inherit; }
   .c-menu > button { min-height: 36px; font-weight: 500; }
 
-  .which { top: 20px; left: 20px; max-width: calc(50vw - var(--designs) / 2 - 32px); } /* a long road name is cut short before it reaches the designs */
+  .which { top: 20px; left: 20px; max-width: calc(50vw / var(--ui) - var(--designs) / 2 - 32px); } /* a long road name is cut short before it reaches the designs */
   .which > .c-mark { width: 34px; height: 34px; margin: 0 8px 0 4px; }
-  .c-mark { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--ink); }
+  .c-mark { display: grid; place-items: center; flex: none; width: 32px; height: 32px; color: var(--ink); }
   .which > div { min-width: 0; }
   .which :is(h1, small) { display: block; margin: 0; overflow: hidden; text-overflow: ellipsis; }
   .which h1 { font-size: 15px; font-weight: 600; line-height: 1.2; }
@@ -56,15 +56,15 @@
   .viewbar { left: 20px; bottom: var(--low); }
   .viewbar > button[aria-pressed='true']:not(:disabled), .viewbar > button.stop:not(:disabled) { background: var(--ink); color: #fff; }
   .viewbar .c-has-menu { position: static; }
-  .viewbar .c-menu { top: auto; right: auto; left: 0; bottom: calc(100% + 14px); max-height: calc(100dvh - 130px); overflow: auto; }
+  .viewbar .c-menu { top: auto; right: auto; left: 0; bottom: calc(100% + 14px); max-height: calc(100dvh / var(--ui) - 130px); overflow: auto; }
 
   /* ---- Panels ---- */
   .panel { border-radius: 22px; background: var(--paper); box-shadow: var(--lift); --pad: 20px; }
-  .panel.start { top: 20px; left: 20px; width: 340px; height: auto; max-height: calc(100dvh - 40px); --pad: 24px; }
-  .panel.side { top: 92px; width: 288px; max-height: calc(100dvh - 92px - 100px); }
+  .panel.start { top: 20px; left: 20px; width: 340px; height: auto; max-height: calc(100dvh / var(--ui) - 40px); --pad: 24px; }
+  .panel.side { top: 92px; width: 288px; max-height: calc(100dvh / var(--ui) - 92px - 100px); }
   .panel.left { left: 20px; }
-  .panel.right { right: 20px; max-height: calc(100dvh - 92px - 190px); }
-  .panel.one { bottom: auto; max-height: calc(100dvh - 112px); }
+  .panel.right { right: 20px; max-height: calc(100dvh / var(--ui) - 92px - 190px); }
+  .panel.one { bottom: auto; max-height: calc(100dvh / var(--ui) - 112px); }
   .panel.one .designs label { white-space: nowrap; }
   .panel.side > header { padding: 14px 12px 6px var(--pad); }
   .panel.side > header h2 { font-size: 15px; }
@@ -89,7 +89,7 @@
   .mix[data-kind='garden'] .track { --line: linear-gradient(90deg, #0000 var(--from), #d9b382 var(--from) var(--at), #a9c493 var(--at) var(--to), #0000 var(--to)); }
   .mix[data-kind='shops'] .track { --line: linear-gradient(90deg, #d9b382 var(--at), #9fb0c0 var(--at)); }
   .mix .off { top: 9px; height: 6px; }
-  .mix .tip { position: absolute; z-index: 3; top: calc(100% + 4px); left: -4px; right: -4px; padding: 9px 13px; border-radius: 14px; background: var(--paper); box-shadow: var(--high); pointer-events: none; animation: arrive 160ms ease; }
+  .mix .tip { position: absolute; z-index: 3; top: calc(100% + 4px); left: -4px; right: -4px; padding: 9px 13px; border-radius: 14px; background: var(--paper); box-shadow: var(--high); pointer-events: none; animation: arrive 160ms ease 120ms backwards; } /* a single press does not make it flash */
   .mix .tip p { margin: 0; color: var(--soft-ink); font-size: 13px; line-height: 1.4; }
   .roadline { margin-top: 18px; padding: 0; border: 0; }
   .roadline .c-steps { display: flex; align-items: center; gap: 6px; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -107,6 +107,8 @@
   .panel .next:last-child { padding-bottom: 2px; }
   .panel :is(.next, .foldrow, summary) > span { flex: 1; }
   .panel :is(.next, .foldrow, summary) > em { font-style: normal; font-variant-numeric: tabular-nums; }
+  .panel .next > em { flex: 0 1 auto; text-align: right; }
+  .panel .next:has(> em) > span { flex: 1 0 auto; }
   .panel :is(.next, .foldrow, summary) > em.good { font-weight: 600; }
   .panel :is(.foldrow, .line > summary, .next) .icon { flex: none; margin: 0; color: #8a8275; transition: rotate var(--quick); }
   .panel .foldrow .icon { rotate: 90deg; }
@@ -156,15 +158,12 @@
   &[data-mode='edit'] .legend { top: 134px; right: auto; }
 
   /* ---- Bottom middle and right ---- */
-  .askbar { width: 500px; max-width: calc(100vw - 840px); }
-  &[data-mode='browse'] .askbar { left: var(--middle); max-width: calc(100vw - var(--left) - 160px); }
+  .askbar { width: 500px; max-width: calc(100vw / var(--ui) - 840px); }
+  &[data-mode='browse'] .askbar { left: var(--middle); max-width: calc(100vw / var(--ui) - var(--left) - 160px); }
   .askbox { height: 54px; padding: 0 6px 0 22px; background: var(--paper); box-shadow: var(--lift); }
   .askbox:focus-within { box-shadow: 0 0 0 2px var(--ink), var(--high); }
   .askbox input:focus-visible { outline: none; }
   .askbox button { width: 42px; height: 42px; }
-  .askbar:not(:focus-within) > .chips-row { display: none; }
-  .chips-row button, .chips-row .offer { border-radius: 999px; box-shadow: var(--lift); }
-  .chips-row { animation: rise 160ms ease; }
   .talk { border-radius: 22px; background: var(--paper); }
   .talk header { padding: 12px 12px 6px 20px; line-height: 1.35; }
   .talk header button { flex: none; border-radius: 999px; font-weight: 500; }
@@ -213,12 +212,12 @@
   &[data-bare='true'] { --sheet: 0px; }
   :is(.which, .actions) { top: 10px; height: 48px; }
   :is(.which, .actions) > button, :is(.which, .actions) .c-has-menu > button { height: 38px; }
-  .which { left: 10px; max-width: calc(100vw - 130px); }
+  .which { left: 10px; max-width: calc(100vw / var(--ui) - 130px); }
   .which small { display: none; }
   .which .newplot { margin-left: 8px; padding: 0 13px; }
   .actions { right: 10px; }
   .actions .round, .actions .c-has-menu.more > button { width: 40px; }
-  .actions .c-menu { max-height: calc(100dvh - 90px); overflow: auto; }
+  .actions .c-menu { max-height: calc(100dvh / var(--ui) - 90px); overflow: auto; }
   .panel, .panel.side, .panel.one { inset: auto 0 0; width: 100%; max-height: none; height: var(--sheet); border-radius: 24px 24px 0 0; box-shadow: 0 -6px 24px rgb(40 32 20 / 12%); --pad: 16px; }
   .panel .designs { margin: 0 14px 8px; }
   .panel .designs label { min-height: 0; }
@@ -233,12 +232,11 @@
   .panel .sub { margin-bottom: 8px; font-size: 15px; }
   .viewbar { left: 10px; right: auto; transform: none; bottom: calc(var(--sheet) + 10px); height: 44px; padding: 4px; }
   .viewbar > button, .viewbar .c-has-menu > button { height: 36px; padding: 0 12px; }
-  .viewbar .c-menu { max-height: calc(100dvh - var(--sheet) - 80px); }
+  .viewbar .c-menu { max-height: calc(100dvh / var(--ui) - var(--sheet) - 80px); }
   .askbar { right: 10px; bottom: 10px; left: 10px; width: auto; max-width: none; transform: none; }
   .askbox { height: 50px; background: #f3efe7; box-shadow: none; }
   .askbox:focus-within { box-shadow: 0 0 0 2px var(--ink); }
   .askbox button { width: 40px; height: 40px; }
-  .chips-row { display: none; }
   .legend { top: 10px; right: auto; left: 10px; padding: 8px 14px; }
   &[data-mode='edit'] .legend { top: 116px; }
   .maplibregl-ctrl-bottom-right { top: 68px !important; right: 10px !important; bottom: auto !important; }

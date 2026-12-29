@@ -19,9 +19,10 @@ const oneOf = (/** @type {readonly string[]} */ values, /** @type {string} */ de
 const takes = (/** @type {Record<string, object>} */ properties, /** @type {string[]} */ required = []) => ({ type: 'object', properties, required, additionalProperties: false });
 
 const CHOICES = {
+  garden_pct: number('Share of the land that should be garden, 0 to 80. The right one for any wish about a garden, planting or green. Not together with open_land_pct.'),
   use: oneOf(USES, 'What to build. condo is homes, retail is shops, mixed is shops with homes above.'),
   budget_million_baht: number('The most to spend on the building itself, in million baht. Land and other costs are not in it. 0 for no limit.'),
-  open_land_pct: number('Share of the land without building on it, 0 to 80, so garden and paving together. 0 leaves it to the app. For a wanted garden use aim_for.'),
+  open_land_pct: number('Share of the land without building on it, 0 to 80, so garden and paving together. 0 leaves it to the app. Never for a wanted garden, use garden_pct for that: a tower leaves much paved.'),
   shop_floors: number('Floors of shops below the homes, 1 to 10. Only for mixed.'),
   home_m2: number('Average size of a home, 20 to 500 m².'),
   room_m2: number('Average size of a hotel room, 12 to 200 m².'),
@@ -46,7 +47,7 @@ export const TOOLS = [
   },
   {
     name: 'aim_for',
-    description: 'Gets the design on show to a wanted number of floors, a wanted number of homes or hotel rooms, or a wanted share of garden, and keeps the rest of the plan. The app finds the budget or the open land that gives it, or the closest it can get. Give exactly one of the three. Change the use first when that changes too.',
+    description: 'Gets the design on show to a wanted number of floors, a wanted number of homes or hotel rooms, or a wanted share of garden, and keeps the rest of the plan. The app finds the budget or the open land that gives it, or the closest it can get. Homes or floors may go together with a share of garden: give both in one call. Change the use first when that changes too.',
     input_schema: takes({
       floors: number('Floors of the whole building.'),
       homes: number('Homes, or rooms when it is a hotel.'),

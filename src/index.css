@@ -1,4 +1,5 @@
 :root {
+  --ui: 1; /* how much the panels grow on a big screen, set by Tool.tsx */
   --ink: #1b1916; --muted: #645d53; --line: #e6e2d9; --edge: #d6d1c6; --accent: #1b1916; --wash: #f1ede5; --paper: #faf9f6; --mine: #1d4ed8; --good: #1e6b35; --ask: #8a4b08;
   --near: 0 0 0 1px rgb(27 25 22 / 7%), 0 4px 16px rgb(27 25 22 / 7%); /* shadows, for things lying on the map and things above those */
   --far: 0 2px 6px rgb(27 25 22 / 8%), 0 16px 40px rgb(27 25 22 / 18%);
@@ -156,7 +157,7 @@ body { overscroll-behavior: none; }
 .streetname button { width: auto; padding: 3px 9px; border: 0; border-radius: 6px; background: #fff; color: var(--ink); font-size: 13px; }
 
 /* About */
-.about { box-sizing: border-box; width: min(520px, calc(100vw - 24px)); max-height: calc(100dvh - 40px); padding: 0; border: 0; border-radius: 14px; background: var(--paper); color: var(--ink); box-shadow: var(--far); font-size: 15px; }
+.about { box-sizing: border-box; width: min(520px, calc(100vw / var(--ui) - 24px)); max-height: calc(100dvh / var(--ui) - 40px); padding: 0; border: 0; border-radius: 14px; background: var(--paper); color: var(--ink); box-shadow: var(--far); font-size: 15px; }
 .about > div { padding: 24px 26px; }
 .about::backdrop { background: rgb(27 25 22 / 42%); }
 .about header { display: flex; align-items: center; gap: 12px; }
@@ -183,7 +184,7 @@ dialog.about h2 { margin: 0; padding: 0; border: 0; font-size: 22px; letter-spac
 .sun-label { padding: 2px 8px 2px 3px; border-radius: 11px; background: var(--paper); box-shadow: var(--near); color: var(--ink); font: 600 12px/18px 'IBM Plex Sans Variable', system-ui, sans-serif; white-space: nowrap; pointer-events: none; }
 
 /* Both designs in one table */
-.compare { width: min(820px, calc(100vw - 24px)); font-size: 14px; }
+.compare { width: min(820px, calc(100vw / var(--ui) - 24px)); font-size: 14px; }
 .compare > div { padding: 0 26px 0; }
 .compare header { padding: 20px 0 8px; }
 .compare table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
@@ -218,7 +219,7 @@ dialog.about h2 { margin: 0; padding: 0; border: 0; font-size: 22px; letter-spac
 .tags .tag-limit i { right: auto; left: 100%; background: rgb(31 85 208 / 55%); }
 
 /* Heights next to the neighbours */
-.skyline { width: min(980px, calc(100vw - 24px)); }
+.skyline { width: min(980px, calc(100vw / var(--ui) - 24px)); }
 .skyline h2 { margin: 0; font-size: 22px; letter-spacing: -0.02em; }
 .skyline p { margin: 6px 0 0; }
 .skyline svg { display: block; width: 100%; height: auto; margin-top: 8px; }
@@ -227,7 +228,7 @@ dialog.about h2 { margin: 0; padding: 0; border: 0; font-size: 22px; letter-spac
 .skyline .fine { border: 0; margin-top: 8px; padding: 0; }
 
 /* The printed law, with the passage boxed */
-.lawpage { width: min(760px, calc(100vw - 24px)); overflow: hidden; }
+.lawpage { width: min(760px, calc(100vw / var(--ui) - 24px)); overflow: hidden; }
 .lawpage[open] { display: flex; flex-direction: column; }
 .about.lawpage header { gap: 14px; padding: 12px 14px 12px 20px; border-bottom: 1px solid var(--line); }
 .lawpage header a { margin-left: auto; color: inherit; font-size: 13px; }
@@ -267,4 +268,27 @@ dialog.about h2 { margin: 0; padding: 0; border: 0; font-size: 22px; letter-spac
 .tourring { position: absolute; top: 0; left: 0; z-index: 2; display: none; box-sizing: border-box; border: 2.5px solid var(--mine); border-radius: 13px; box-shadow: 0 0 0 4px rgb(29 78 216 / 18%); pointer-events: none; } /* one voice at a time */
 .panel .newhere { margin: 12px 0 0; color: var(--muted); }
 .panel .newhere .link { color: var(--ink); font-weight: 600; }
-dialog.about .around { margin: 2px 0 0; padding: 7px 14px; border: 1px solid var(--line, #ddd6c8); border-radius: 8px; font-weight: 600; } /* no room to spare: the ? has it too */
+
+/* Everything over the map grows with the window. The map, and what sits on its own spot there, does not. */
+main > :not(.map, .street, .tour, .tourring, .demoshield), .street > :not(.eye), .tour > *, body > dialog, .maplibregl-ctrl-bottom-right { zoom: var(--ui); }
+
+/* Drawing a plot */
+main[data-mode='draw'] .dot { box-sizing: border-box; width: 18px; height: 18px; border-width: 4px; box-shadow: 0 1px 4px rgb(27 25 22 / 35%); pointer-events: auto; cursor: grab; }
+main[data-mode='draw'] .dot::after { content: ''; position: absolute; inset: -9px; border-radius: 50%; }
+main[data-mode='draw'] .dot.closes { width: 24px; height: 24px; background: #dfe8fc; cursor: pointer; }
+.hand { width: 0; height: 0; pointer-events: none; }
+.hand::before { content: ''; position: absolute; width: 10px; height: 10px; margin: -5px; border-radius: 50%; background: var(--mine); }
+.hand span { position: absolute; top: 16px; left: 14px; padding: 4px 11px; border-radius: 999px; background: var(--ink); color: #fff; white-space: nowrap; }
+.sidelength { padding: 1px 7px; border-radius: 999px; background: #fff; color: var(--mine); box-shadow: 0 1px 3px rgb(27 25 22 / 25%); white-space: nowrap; pointer-events: none; }
+:is(.hand span, .sidelength) { font: 600 calc(13px * var(--ui))/1.5 'IBM Plex Sans Variable', system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.outlined { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 9px; margin: 14px 0; }
+.outlined strong { font-size: 26px; letter-spacing: -0.02em; line-height: 1.2; }
+.outlined span { color: var(--muted); }
+.outlined p { flex-basis: 100%; margin: 6px 0 0; color: #8a3b33; font-size: 13px; }
+.outlined i { display: inline-block; width: 11px; height: 11px; margin-right: 6px; border: 1px solid #b4574d; border-radius: 3px; background: repeating-linear-gradient(135deg, #b4574d 0 1px, #f6ebe8 1px 4px); vertical-align: -1px; }
+main[data-mode='draw'] .search ul { position: static; margin-top: 6px; padding: 0; box-shadow: none; } /* the panel is too short to lay it over */
+
+/* The words on the map grow as well */
+.near-label, .rule-label { font-size: calc(13px * var(--ui)); line-height: 1.5; }
+.tour { width: calc(300px * var(--ui)); }
+@media (pointer: coarse) { .hand { display: none; } } /* a finger has no pointer to follow */

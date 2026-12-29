@@ -18,10 +18,10 @@ import type { EdgeKind, ProjectInput } from '../rules/types.ts';
 import { splitEdge } from '../solve/input.ts';
 import {
   look, openRoad, setDrawer, setShaping, setWord, startWith,
-  addPoint, ASOK_JUNCTION, backToLand, besides, browse, cancelPreview, closeFocus, dropCorner, envelopeMesh, finishDrawing, frame, inspect, land,
+  addPoint, movePoint, outlined, snapped, ASOK_JUNCTION, backToLand, besides, browse, cancelPreview, closeFocus, dropCorner, envelopeMesh, finishDrawing, frame, inspect, land,
   loadContext, preview, pullCorner, redo, removeCorner, removeLastPoint, select, setBare, setHover, setMoving, setTip, latestDesign, showRule, spin, undo, useStore,
 } from '../state/store.ts';
-import type { Look } from '../state/store.ts';
+import type { Look, Outlined } from '../state/store.ts';
 import { cityParts, createCity } from '../city/city.ts';
 import type { CityParts, Placed } from '../city/city.ts';
 import { drivenM, pavementM } from '../city/roads.ts';
@@ -64,6 +64,8 @@ const LIGHT = { anchor: 'map', position: [1.2, 211, 35] as [number, number, numb
 const ARRIVE_MS = 1100; // the camera's way to a new plot
 const DRAW_COLOUR = '#1d4ed8';
 const CLOSE_PX = 14;
+const SNAP_PX = 10;
+const DRAW_ZOOM = 17.2;
 const LABEL_PX = 26;
 const NUDGE_M = 0.5;
 const SHORT_M = 9; // shorter sides get no label or + of their own
@@ -134,6 +136,7 @@ export async function createPlotMap(container: HTMLElement, signal: AbortSignal)
   map.addSource('stations', { type: 'geojson', data: data.stations });
   map.addSource('land', { type: 'geojson', data: data.land, promoteId: 'id' });
   const on = (state: string) => ['boolean', ['feature-state', state], false] as ['boolean', ...unknown[]];
+  const lineOpacity = (taken: number) => ['case', on('mine'), 0, on('hover'), 1, on('focus'), 1, on('beside'), 0.9, on('dim'), 0.3, ['match', ['get', 'kind'], 'taken', taken, 'protected', 0.45, 0.9]] as never;
   map.addLayer({
     id: 'land', type: 'fill', source: 'land',
     paint: {
@@ -147,7 +150,7 @@ export async function createPlotMap(container: HTMLElement, signal: AbortSignal)
     paint: {
       'line-color': ['case', on('beside'), LAND_COLOURS.beside, ['match', ['get', 'kind'], 'empty', LAND_COLOURS.empty, 'protected', LAND_COLOURS.protected, '#6b7280']],
       'line-width': ['case', on('hover'), 3, on('focus'), 3, 1.5],
-      'line-opacity': ['case', on('mine'), 0, on('hover'), 1, on('focus'), 1, on('beside'), 0.9, on('dim'), 0.3, ['match', ['get', 'kind'], 'taken', 0, 'protected', 0.45, 0.9]],
+      'line-opacity': lineOpacity(0),
     } as never,
   }, beforeId);
   map.addImage('hatch', hatch(LAND_COLOURS.protected), { pixelRatio: 2 }); // the usual sign for keep out
@@ -155,6 +158,9 @@ export async function createPlotMap(container: HTMLElement, signal: AbortSignal)
     id: 'land-hatch', type: 'fill', source: 'land', filter: ['==', ['get', 'kind'], 'protected'],
     paint: { 'fill-pattern': 'hatch', 'fill-opacity': 0.42 },
   }, 'land-line');
+  map.addSource('outline', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } }); // the plot while it is drawn
+  map.addLayer({ id: 'outline-yours', type: 'fill', source: 'outline', filter: ['==', ['get', 'part'], 'yours'], paint: { 'fill-color': LAND_COLOURS.mine, 'fill-opacity': 0.26 } }, beforeId);
+  map.addLayer({ id: 'outline-lost', type: 'fill', source: 'outline', filter: ['==', ['get', 'part'], 'lost'], paint: { 'fill-pattern': 'hatch', 'fill-opacity': 0.9 } }, beforeId);
   map.addSource('zones', { type: 'geojson', data: data.zones });
   map.addLayer({
     id: 'zone-edge', type: 'line', source: 'zones', filter: ['==', ['get', 'zone'], 'P5'],
@@ -416,6 +422,28 @@ export async function createPlotMap(container: HTMLElement, signal: AbortSignal)
 
   let cursor: LngLat | null = null;
   const dots: Marker[] = [];
+  const lengths: Marker[] = []; // on the sides drawn so far
+  const hand = document.createElement('div'); // what the next click does, beside the pointer
+  hand.className = 'hand';
+  hand.append(document.createElement('span'));
+  const handMarker = new Marker({ element: hand });
+  const put = (text: string) => { if (hand.firstElementChild!.textContent !== text) hand.firstElementChild!.textContent = text; };
+  const apart = (a: LngLat, b: LngLat) => { const [p, q] = [toLocal(frame, a), toLocal(frame, b)]; return Math.hypot(q[0] - p[0], q[1] - p[1]); };
+  /** Borders pull a corner towards them, so a drawing follows the real land without a steady hand. */
+  const pullTo = (p: LngLat): LngLat => {
+    const on = snapped(toLocal(frame, p), SNAP_PX * metresPerPixel(map.getZoom()));
+    return on ? [...toLngLat(frame, on)] : p;
+  };
+  const outline = (points: readonly LngLat[]) => {
+    const now: Outlined | null = outlined(points);
+    const feature = (part: string, { outer, holes }: Polygon) => ({
+      type: 'Feature' as const, properties: { part },
+      geometry: { type: 'Polygon' as const, coordinates: [outer, ...holes].map((r) => [...r, r[0]].map((p) => [...toLngLat(frame, p)])) },
+    });
+    const whole = now && { outer: now.ring, holes: [] };
+    const lost = !now || !whole ? [] : !now.keep ? [whole] : now.lostM2 ? subtract([whole], [{ outer: now.keep, holes: [] }]) : [];
+    (map.getSource('outline') as GeoJSONSource).setData({ type: 'FeatureCollection', features: [...(now?.keep ? [feature('yours', { outer: now.keep, holes: [] })] : []), ...lost.map((p) => feature('lost', p))] });
+  };
 
   /** Keeps labels a fixed number of pixels outside their edge, whatever the camera angle. */
   const placeLabels = (project: ProjectInput) => {
@@ -441,6 +469,7 @@ export async function createPlotMap(container: HTMLElement, signal: AbortSignal)
       const line = [...points, ...(cursor && points.length ? [cursor] : [])].map((p) => toLocal(frame, p));
       strokes = line.slice(1).map((to, i) => ({ from: line[i], to, colour: DRAW_COLOUR, widthPx: 4 }));
       if (line.length >= 3) strokes.push({ from: line[line.length - 1], to: line[0], colour: '#9db0e0', widthPx: 2 });
+      outline([...points, ...(cursor ? [cursor] : [])]);
     } else {
       strokes = ((draft ?? input)?.edges ?? []).map((e) => ({
         from: toLocal(frame, e.a), to: toLocal(frame, e.b),
@@ -469,6 +498,8 @@ export async function createPlotMap(container: HTMLElement, signal: AbortSignal)
     } else ruleMarker.remove();
   };
 
+  let moved: number | null = null; // the corner of a drawing under the hand
+  const pulling = latestPerFrame<[number, LngLat]>(([i, to]) => movePoint(i, pullTo(to)));
   let shownMassing: Massing | null = null;
   /** Brings everything on the map in line with the store. */
   function sync(): void {
@@ -502,13 +533,27 @@ export async function createPlotMap(container: HTMLElement, signal: AbortSignal)
       placeLabels(editing);
     }
     while (dots.length > (mode === 'draw' ? points.length : 0)) dots.pop()!.remove();
+    const sides = mode === 'draw' ? points.slice(1).map((b, i) => [points[i], b] as const) : [];
+    while (lengths.length > sides.length) lengths.pop()!.remove();
+    sides.forEach(([a, b], i) => {
+      if (!lengths[i]) {
+        const el = document.createElement('div');
+        el.className = 'sidelength';
+        lengths[i] = new Marker({ element: el }).setLngLat([...a]).addTo(map);
+      }
+      lengths[i].setLngLat([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]).getElement().textContent = `${Math.round(apart(a, b))} m`;
+    });
     if (mode === 'draw') {
       points.forEach((p, i) => {
         if (!dots[i]) {
           const el = document.createElement('div');
           el.className = 'dot';
-          dots[i] = new Marker({ element: el }).setLngLat([...p]).addTo(map);
-        }
+          el.title = 'Drag to move this corner';
+          const dot = dots[i] = new Marker({ element: el, draggable: true }).setLngLat([...p]).addTo(map);
+          dot.on('dragstart', () => { moved = i; cursor = null; handMarker.remove(); });
+          dot.on('drag', () => pulling.push([i, dot.getLngLat().toArray()]));
+          dot.on('dragend', () => { pulling.cancel(); moved = null; movePoint(i, pullTo(dot.getLngLat().toArray())); });
+        } else if (moved !== i) dots[i].setLngLat([...p]);
       });
       dots[0]?.getElement().classList.toggle('closes', points.length >= 3);
     }
@@ -554,14 +599,22 @@ export async function createPlotMap(container: HTMLElement, signal: AbortSignal)
     }
     const { points } = useStore.getState();
     if (points.length >= 3 && near(e, points[0]) <= CLOSE_PX) return finishDrawing();
-    if (points.length && near(e, points[points.length - 1]) < 4) return; // second half of a double click
-    addPoint(e.lngLat.toArray());
+    const to = pullTo(e.lngLat.toArray());
+    if (points.some((p) => near(e, p) <= CLOSE_PX || apart(p, to) < 0.5)) return; // a corner is there already, or it is the second half of a double click
+    addPoint(to);
   });
   map.on('dblclick', () => {
     if (drawing()) finishDrawing();
   });
-  const follow = latestPerFrame<LngLat>((p) => {
-    cursor = p;
+  const follow = latestPerFrame<MapMouseEvent>((e) => {
+    const { points } = useStore.getState();
+    if (moved !== null || !drawing()) return;
+    const closes = points.length >= 3 && near(e, points[0]) <= CLOSE_PX;
+    const at = closes ? points[0] : pullTo(e.lngLat.toArray());
+    const held = !closes && points.some((p) => near(e, p) <= CLOSE_PX);
+    cursor = closes || held ? null : at;
+    put(closes ? 'Click to finish' : held ? 'Drag to move' : points.length ? `${Math.round(apart(points[points.length - 1], at))} m` : 'Click a corner of your land');
+    handMarker.setLngLat([...at]).addTo(map);
     drawStrokes();
     map.triggerRepaint();
   });
@@ -578,13 +631,17 @@ export async function createPlotMap(container: HTMLElement, signal: AbortSignal)
     map.getCanvas().style.cursor = id ? 'pointer' : '';
   });
   map.on('mousemove', (e) => {
-    if (drawing()) return follow.push(e.lngLat.toArray());
+    if (drawing()) return e.originalEvent.buttons ? undefined : follow.push(e);
     if (dragging !== null || e.originalEvent.buttons) return;
     pointed.push(e);
   });
   map.on('mouseout', () => {
     pointed.cancel();
-    if (!drawing()) setHover(null);
+    if (!drawing()) return setHover(null);
+    follow.cancel();
+    cursor = null;
+    handMarker.remove();
+    drawStrokes();
   });
 
   window.addEventListener('keydown', (e) => {
@@ -593,10 +650,11 @@ export async function createPlotMap(container: HTMLElement, signal: AbortSignal)
     const key = e.key.toLowerCase();
     if ((e.ctrlKey || e.metaKey) && (key === 'z' || key === 'y')) {
       e.preventDefault();
-      if (key === 'y' || e.shiftKey) redo();
+      if (drawing()) removeLastPoint();
+      else if (key === 'y' || e.shiftKey) redo();
       else undo();
     } else if (drawing()) {
-      if (e.key === 'Escape') browse();
+      if (e.key === 'Escape') { if (useStore.getState().points.length) removeLastPoint(); else browse(); }
       else if (e.key === 'Backspace') removeLastPoint();
       else if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) finishDrawing();
     } else if (key === 'f' && !e.ctrlKey && !e.metaKey && !e.altKey) {
@@ -650,17 +708,19 @@ export async function createPlotMap(container: HTMLElement, signal: AbortSignal)
   /** Moves the camera for one of the ready-made views. */
   const frameCamera = (to: Look, duration = 700) => {
     if (to === 'street') return; // drawn by itself, over the map
-    const { input, massing } = useStore.getState();
+    const { input, massing, mode } = useStore.getState();
     const { clientWidth: w, clientHeight: h } = map.getContainer();
     const wide = sizeOf(w) !== 'phone';
     const over = taken(useStore.getState(), w);
     [touched, freeAt] = [false, middleOfFree()];
-    if (to === 'area' || !input) {
+    if (to === 'area' || !input || mode !== 'edit') {
       const [west, south, east, north] = MAPPED_AREA;
       const [[x0, y0], [x1, y1]] = [toLocal(frame, [west, south]), toLocal(frame, [east, north])];
       const zoom = Math.log2(metresPerPixel(0) / Math.max((x1 - x0) / (w - over.left - over.right - 40), (y1 - y0) / (h - over.top - over.bottom - 20)));
       map.easeTo({
-        center: [(west + east) / 2, (south + north) / 2], zoom: zoom + (sizeOf(window.innerWidth) === 'phone' ? 1.2 : 0.5), pitch: 48, bearing: -12, duration,
+        center: [(west + east) / 2, (south + north) / 2], duration,
+        ...(mode !== 'edit' ? { // looking for land: straight down, so no building hides an empty plot
+          zoom: zoom + (wide ? 0 : 0.8), pitch: 0, bearing: 0 } : { zoom: zoom + (wide ? 0.8 : 1.2), pitch: 48, bearing: -12 }),
         padding: { left: over.left, right: over.right, top: over.top, bottom: over.bottom },
       });
       return;
@@ -757,18 +817,27 @@ export async function createPlotMap(container: HTMLElement, signal: AbortSignal)
     const [x0, y0, x1, y1] = bounds(near.lines.flat());
     const fits = Math.log2(metresPerPixel(0) / Math.max((x1 - x0) / (w - side - 90), (y1 - y0) / (h - 140), 0.01));
     map.easeTo({
-      center: [...toLngLat(frame, [(x0 + x1) / 2, (y0 + y1) / 2])], zoom: Math.max(15.2, Math.min(17.6, fits)), pitch: 0, bearing: 0, duration: 900,
+      center: [...toLngLat(frame, [(x0 + x1) / 2, (y0 + y1) / 2])], zoom: Math.max(drawing() ? DRAW_ZOOM : 15.2, Math.min(17.6, fits)), pitch: 0, bearing: 0, duration: 900,
       padding: { left: side, right: 20, top: 30, bottom: 30 },
     });
+  };
+  /** For drawing, the buildings lie down and every border shows, so nothing covers the land. */
+  const flat = (on: boolean) => {
+    city.group.visible = !on && useStore.getState().view.context;
+    layer.shadowsChanged();
+    map.setPaintProperty('land-line', 'line-opacity', lineOpacity(on ? 0.5 : 0));
   };
   const onMode = () => {
     const { mode } = useStore.getState();
     markNear();
     map.getCanvas().style.cursor = drawing() ? 'crosshair' : '';
     cursor = null;
+    handMarker.remove();
+    if (mode !== 'draw') outline([]);
+    flat(mode === 'draw');
     if (mode === 'edit') frameCamera(useStore.getState().camera.look, ARRIVE_MS);
     else if (mode === 'browse') { if (useStore.getState().near) goNear(); else frameCamera('area', 900); }
-    else map.easeTo({ pitch: 0, duration: 500, ...(map.getZoom() < 16.5 && { zoom: 16.5 }) });
+    else map.easeTo({ pitch: 0, bearing: 0, duration: 700, easing: glide, ...(map.getZoom() < DRAW_ZOOM && { zoom: DRAW_ZOOM }) });
     fade();
   };
 
@@ -1091,7 +1160,7 @@ export async function createPlotMap(container: HTMLElement, signal: AbortSignal)
     if (now.near !== before.near && now.mode === before.mode) { markNear(); if (now.near) goNear(); else if (now.mode === 'browse') frameCamera('area', 900); }
     if (now.view.context !== before.view.context) {
       map.setLayoutProperty('context', 'visibility', now.view.context ? 'visible' : 'none');
-      city.group.visible = now.view.context;
+      city.group.visible = now.view.context && now.mode !== 'draw';
       layer.shadowsChanged();
     }
     if (now.view !== before.view || now.mode !== before.mode || now.camera !== before.camera) dress();
@@ -1116,6 +1185,7 @@ export async function createPlotMap(container: HTMLElement, signal: AbortSignal)
     unsubscribe();
     drag.cancel();
     follow.cancel();
+    pulling.cancel();
     pointed.cancel();
     shadeSoon.cancel();
     counting.abort();

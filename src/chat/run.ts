@@ -86,13 +86,13 @@ const SUN_WAIT_MS = 6000;
 const figures = () => {
   const { designs, shown, input } = useStore.getState();
   const r = designs[shown];
-  return r?.ok && input ? { design: designNames(designs, input.openPct)[shown], floors: floorsIn(r.design), room_for: roomFor(r.design, input), all_floors: areaText(r.design.metrics.gfaM2) } : { fits: false };
+  return r?.ok && input ? { design: designNames(designs, input.openPct)[shown], floors: floorsIn(r.design), room_for: roomFor(r.design, input), all_floors: areaText(r.design.metrics.gfaM2), garden: `${landSplit(r.design).garden}% of the land` } : { fits: false };
 };
 const changed = (before: object) => ({ before_the_change: before, the_building_is_the_same: JSON.stringify(before) === JSON.stringify(figures()), plan: planNow() });
 
 type Doer = (given: Given, stop: AbortSignal) => Outcome | Promise<Outcome>;
 const DOERS: Record<string, Doer> = {
-  change_plan(g) {
+  async change_plan(g, stop) {
     const { input, site } = plan();
     if (!site) throw new Wrong('One side of the land has to be a road first.');
     const before = figures();
@@ -104,6 +104,11 @@ const DOERS: Record<string, Doer> = {
     if (Object.keys(patch).length) changePlan(patch, design); else if (design) showDesign(design);
     const now = useStore.getState();
     if (design) said.push(designNames(now.designs, now.input!.openPct)[design].toLowerCase());
+    if (g.garden_pct !== undefined) { // last, because the use and the design decide how much there can be
+      const wanted = within('garden_pct', g.garden_pct as number, OPEN_LIMITS);
+      if (!await withGarden(runTool, wanted, stop)) throw new Wrong('Nothing stands on this land now, so there is no garden to set.');
+      said.push(`about ${Math.round(wanted)}% garden`);
+    }
     if (!said.length) return { say: 'Nothing to change', tell: planNow() };
     return { say: `Set: ${said.join(', ')}`, tell: changed(before) };
   },
@@ -114,13 +119,26 @@ const DOERS: Record<string, Doer> = {
     const { patch, prices, said } = choices(g, input.use);
     const roadM = g.main_road_m === undefined ? undefined : within('main_road_m', g.main_road_m as number, ROAD_WIDTH_LIMITS);
     if (roadM !== undefined) said.push(`a road ${roadM} m wide`);
+    const garden = g.garden_pct === undefined ? undefined : within('garden_pct', g.garden_pct as number, OPEN_LIMITS);
+    if (garden !== undefined) said.push(`about ${Math.round(garden)}% garden`);
     if (!said.length) throw new Wrong('Say what should be different from the plan.');
-    const made = tryPlan(patch, { prices, ...(roadM !== undefined && { roadM }) });
+    const attempt = (more: PlanPatch) => tryPlan({ ...patch, ...more }, { prices, ...(roadM !== undefined && { roadM }) });
+    const made = attempt({});
     if (!made) throw new Wrong('Nothing can be worked out with that.');
     const names = designNames(made.designs, made.input.openPct);
+    /** One design, with the open land that gives it the wanted garden. Each design leaves a different share paved. */
+    const tried = (id: DesignId) => {
+      let r = made.designs[id];
+      for (let tries = 0; garden !== undefined && tries < 3 && r?.ok; tries++) {
+        const split = landSplit(r.design);
+        if (Math.abs(garden - split.garden) < 3) break;
+        r = attempt({ openPct: Math.min(OPEN_LIMITS[1], Math.max(0, Math.round(100 - split.built + garden - split.garden))) })?.designs[id] ?? null;
+      }
+      return r;
+    };
     const typed = pricesFor(made.site, made.prices);
-    return { say: `Tried ${said.join(', ')}`, tell: { tried: said, plan_not_changed: true, on_show_now: useStore.getState().shown, designs: DESIGN_IDS.map((id) => {
-      const r = made.designs[id];
+    return { say: `Tried ${said.join(', ')}`, tell: { tried: said, plan_not_changed: true, building_budget_in_this_try: made.input.floorCapM2 ? baht(made.input.floorCapM2 * typed.build) : 'no limit. If the user named a budget, try again with budget_million_baht', on_show_now: useStore.getState().shown, designs: DESIGN_IDS.map((id) => {
+      const r = tried(id);
       if (!r?.ok) return { name: names[id], fits: false };
       const { design } = r;
       const sum = addUp(made.site, design, typed);
@@ -135,14 +153,15 @@ const DOERS: Record<string, Doer> = {
 
   async aim_for(g, stop) {
     if (!plan().site) throw new Wrong('One side of the land has to be a road first.');
-    if ([g.floors, g.homes, g.garden_pct].filter((v) => v !== undefined).length !== 1) throw new Wrong('Give exactly one of floors, homes and garden_pct.');
-    if (g.garden_pct !== undefined) {
+    if ([g.floors, g.homes, g.garden_pct].every((v) => v === undefined) || (g.floors !== undefined && g.homes !== undefined)) throw new Wrong('Give floors or homes, garden_pct, or one of the first two with garden_pct.');
+    const before = figures();
+    if (g.garden_pct !== undefined) { // first, because the homes have to fit on what the garden leaves
       const step = await withGarden(runTool, within('garden_pct', g.garden_pct as number, OPEN_LIMITS), stop);
       if (!step) throw new Wrong('Nothing stands on this land now, so there is no garden to set.');
-      return step;
+      if (step.bad || (g.floors === undefined && g.homes === undefined)) return step;
     }
     const { text, steps } = g.floors !== undefined ? await withJust(runTool, within('floors', g.floors as number, [1, 200]), 'floors', {}, stop) : await withJust(runTool, within('homes', g.homes as number, [1, 1e5]), 'homes', {}, stop);
-    return { say: steps.at(-1)?.say ?? 'Nothing to change', tell: { result: text, plan: planNow() } };
+    return { say: steps.at(-1)?.say ?? 'Nothing to change', tell: { result: text, asked_for: g, reached: figures(), ...changed(before) } };
   },
 
   set_road_width(g) {
@@ -157,16 +176,18 @@ const DOERS: Record<string, Doer> = {
   },
 
   async try_options(_, stop) {
-    const { input } = plan();
-    const { shown } = useStore.getState();
+    const { input, site } = plan();
+    const { shown, prices } = useStore.getState();
+    const now = useStore.getState().designs[shown];
     const turns: object[] = [];
     await whatIf(input, shown, stop, ({ name, design, sum }) => turns.push({ name, ...(design && sum
-      ? { floors: floorsIn(design), room_for: roomFor(design, input), all_floors: areaText(design.metrics.gfaM2), to_build: bahtRange(...buildRange(sum)) } : { fits: false }) }));
+      ? { floors: floorsIn(design), room_for: roomFor(design, input), all_floors: areaText(design.metrics.gfaM2), to_build: bahtRange(...buildRange(sum)), covers_its_cost_at_per_m2: baht(sum.breakEven) } : { fits: false }) }));
     const more = (await findIdeas(input, shown, stop)).slice(0, 5).map(({ land: piece, road, before, after }) => ({
       change: piece ? `add ${pieceName(piece)}, ${areaText(piece.areaM2)}` : `${road!.name ?? 'the side road'} is really ${road!.widthM} m wide`, ...(piece && { id: piece.id }),
-      gives: gain(before, after, input),
+      gives: gain(before, after, input), // the land is bought at the same price as the rest
+      ...(site && { covers_its_cost_at_per_m2: baht(addUp({ ...site, landM2: after.metrics.landM2 }, after, pricesFor(site, prices)).breakEven) }),
     }));
-    return { say: 'Tried other uses, road widths and land next door', tell: { plan_as_it_is: { use: USE_WORDS[input.use], ...figures() }, other_choices: turns, would_give_more: more } };
+    return { say: 'Tried other uses, road widths and land next door', tell: { plan_as_it_is: { use: USE_WORDS[input.use], ...figures(), ...(site && now?.ok && { covers_its_cost_at_per_m2: baht(addUp(site, now.design, pricesFor(site, prices)).breakEven) }) }, other_choices: turns, would_give_more: more } };
   },
 
   list_neighbours() {
@@ -213,7 +234,7 @@ const DOERS: Record<string, Doer> = {
     const check = r?.ok ? r.design.checks.find((c) => c.id === g.rule) : undefined;
     if (!site || !r?.ok || !check) throw new Wrong('That is not a rule in this plan. Use an id from its list of rules.');
     const { plain, thai } = lawOf(check, site, r.design);
-    return { say: `Read the rule: ${RULE_NAMES[check.id].toLowerCase()}`, tell: { rule: RULE_NAMES[check.id], in_plain_words: plain, thai_text_shortened: thai ?? 'not saved here', this_design: { status: STATUS_NAMES[check.status], measured: checkText(check), note: check.note ?? null } } };
+    return { say: `Read the rule: ${RULE_NAMES[check.id].toLowerCase()}`, tell: { rule: RULE_NAMES[check.id], in_plain_words: plain, thai_text_shortened: thai ?? 'not saved here', this_design: { height_m_of_the_whole_building: Math.round(Math.max(...r.design.buildings.map((b) => b.topM))), status: STATUS_NAMES[check.status], measured: checkText(check), note: check.note ?? null } } };
   },
 
   set_side(g) {

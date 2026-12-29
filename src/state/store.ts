@@ -659,13 +659,43 @@ export function addPoint(p: LngLat): void {
   else set({ points: [...points, p], notice: null });
 }
 export const removeLastPoint = () => set({ points: get().points.slice(0, -1), notice: null });
+export const movePoint = (i: number, to: LngLat) => set({ points: get().points.map((p, k) => (k === i ? to : p)), notice: null });
+
+const NOT_YOURS = {
+  SURROUNDS: 'That shape goes all the way round a road or land you cannot have. Draw it beside that instead.',
+  NOTHING: 'That shape is on a road or on land nobody can buy. Try another spot.',
+} as const;
+/** What a drawing would give, before anybody presses Done. */
+export interface Outlined { ring: Ring; keep: Ring | null; m2: number; lostM2: number; lost: string[]; problem: string | null }
+export function outlined(points: readonly LngLat[]): Outlined | null {
+  if (points.length < 3) return null;
+  const plot = preparePlot(frame, points, points);
+  if (!plot.ok) return { ring: points.map((p) => toLocal(frame, p)), keep: null, m2: 0, lostM2: 0, lost: [], problem: PROBLEMS[plot.problem] };
+  const cut = trim(land, plot.ring);
+  if (!cut.ok) return { ring: plot.ring, keep: null, m2: 0, lostM2: signedArea(plot.ring), lost: [], problem: NOT_YOURS[cut.why] };
+  return { ring: plot.ring, keep: cut.ring, m2: signedArea(cut.ring), lostM2: cut.lostM2, lost: cut.lost.map((p) => p.name ?? NO_GO[p.why!]), problem: null };
+}
+/** The nearest border of a piece of land within reach of a spot, its corners first. Null when there is none. */
+export function snapped(p: Vec2, reachM: number): Vec2 | null {
+  let [corner, side]: { at: Vec2; d: number }[] = [{ at: p, d: reachM }, { at: p, d: reachM }];
+  for (const { ring, holes } of land.list) for (const r of [ring, ...holes]) r.forEach((a, i) => {
+    const b = r[(i + 1) % r.length];
+    if (Math.min(a[0], b[0]) > p[0] + reachM || Math.max(a[0], b[0]) < p[0] - reachM || Math.min(a[1], b[1]) > p[1] + reachM || Math.max(a[1], b[1]) < p[1] - reachM) return;
+    const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+    const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1)));
+    const on: Vec2 = [a[0] + t * dx, a[1] + t * dy];
+    const [c, s] = [Math.hypot(a[0] - p[0], a[1] - p[1]), Math.hypot(on[0] - p[0], on[1] - p[1])];
+    if (c < corner.d) corner = { at: a, d: c };
+    if (s < side.d) side = { at: on, d: s };
+  });
+  return corner.d < reachM ? corner.at : side.d < reachM ? side.at : null;
+}
 
 /** Cuts roads and off-limits land out of a shape from anywhere: drawn by hand or from a link. */
 function settle(ring: Ring, before: ProjectInput | null, rest: Partial<State>): boolean {
   const cut = trim(land, ring);
   if (!cut.ok) {
-    set({ notice: cut.why === 'SURROUNDS' ? 'That shape goes all the way round a road or land you cannot have. Draw it beside that instead.'
-      : 'That shape is on a road or on land nobody can buy. Try another spot.' });
+    set({ notice: NOT_YOURS[cut.why] });
     return false;
   }
   if (cut.ring.length > MAX_VERTICES) {
@@ -731,6 +761,9 @@ export function changeRoad(id: EdgeId, patch: Partial<RoadInfo>): void {
   const ids = solution?.ok ? solution.edgeIds : [];
   const front = solution?.ok ? solution.site.fronts.find((f) => f.edges.some((i) => ids[i] === id)) : undefined;
   const affected = new Set(front ? front.edges.map((i) => ids[i]) : [id]);
+  const road = input.edges.find((e) => e.id === id)?.data;
+  const name = road?.kind === 'road' ? road.road.name : null;
+  if (name && patch.rowWidthM !== undefined) for (const e of input.edges) if (e.data.kind === 'road' && e.data.road.name === name) affected.add(e.id); // one road may touch the land in two places, and has one width
   commit({
     ...input,
     edges: input.edges.map((e) =>

@@ -8,7 +8,7 @@ import { Chevron } from './Icons.tsx';
 import { Outline } from './Pictures.tsx';
 import { zoneName } from './plainText.ts';
 import { Search } from './Search.tsx';
-import { startTour } from './tour.ts';
+import { startDemo } from './demo.ts';
 
 const KINDS: readonly [Look | 'all', string][] = [['all', 'All kinds'], ['cleared', 'Cleared'], ['green', 'Overgrown'], ['carpark', 'Car parks']];
 
@@ -26,7 +26,7 @@ export function Browse() {
         {hasLand ? <button type="button" onClick={backToLand}>Back to my plot</button>
           : <button type="button" onClick={() => startWith(EXAMPLE_ID, true)}>Show an example</button>}
       </div>
-      {!hasLand && <p className="newhere">New here? <button type="button" className="link" onClick={startTour}>Take a one-minute tour</button></p>}
+      {!hasLand && <p className="newhere">New here? <button type="button" className="link" onClick={startDemo}>Watch the demo</button></p>}
       <Search />
       <LandList first={4} />
     </>

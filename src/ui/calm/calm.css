@@ -19,7 +19,7 @@
 #calm .c-plot { left: var(--edge-px); }
 #calm .c-plot > :is(button, .c-name) { display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 16px 0 7px; border-radius: 999px; }
 #calm .c-plot b { max-width: 190px; overflow: hidden; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
-#calm .c-mark { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--ink); }
+#calm .c-mark { display: grid; place-items: center; flex: none; width: 32px; height: 32px; color: var(--ink); }
 #calm .c-designs { left: 50%; display: flex; gap: 2px; margin: 0; padding: 5px; border: 0; transform: translateX(-50%); }
 #calm .c-designs label { position: relative; display: grid; justify-items: center; padding: 5px 20px 6px; border-radius: 999px; color: var(--soft-ink); line-height: 1.25; white-space: nowrap; cursor: pointer; transition: background-color var(--quick), color var(--quick); }
 #calm .c-designs label:not(:has(:checked)):hover { background: var(--wash); color: var(--ink); }
@@ -83,7 +83,7 @@
 #calm .c-key .c-hatched { border: 1px solid #b4574d; background: repeating-linear-gradient(135deg, #b4574d 0 1px, #f6ebe8 1px 4px); }
 
 /* ---- Bottom middle: the sentence ---- */
-#calm .c-foot { position: absolute; left: 50%; bottom: var(--foot); z-index: 3; display: grid; justify-items: center; gap: 14px; width: max-content; max-width: calc(100vw - 48px); transform: translateX(-50%); }
+#calm .c-foot { position: absolute; left: 50%; bottom: var(--foot); z-index: 3; display: grid; justify-items: center; gap: 14px; width: max-content; max-width: calc(100vw / var(--ui) - 48px); transform: translateX(-50%); }
 #calm .c-bar { box-sizing: border-box; display: flex; align-items: center; gap: 22px; max-width: 100%; min-height: 60px; padding: 9px 9px 9px 28px; border-radius: 31px; background: var(--paper); box-shadow: var(--high); color: var(--soft-ink); font-size: 20px; letter-spacing: -0.01em; }
 #calm .c-bar p { margin: 0; line-height: 1.6; }
 #calm .c-bar b { color: var(--ink); font-weight: 600; }
@@ -150,7 +150,7 @@
 #calm .c-pop .search .note { margin-top: 8px; }
 
 /* Asking */
-#calm .c-askcard { box-sizing: border-box; display: grid; gap: 12px; width: min(620px, 100vw - 48px); padding: 16px; border-radius: 30px; background: var(--paper); box-shadow: var(--high); animation: rise 180ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+#calm .c-askcard { box-sizing: border-box; display: grid; gap: 12px; width: min(620px, 100vw / var(--ui) - 48px); padding: 16px; border-radius: 30px; background: var(--paper); box-shadow: var(--high); animation: rise 180ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 #calm .c-askcard > header { display: flex; align-items: center; justify-content: space-between; padding-left: 8px; }
 #calm .c-askcard > header h2 { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -0.015em; }
 #calm .c-askcard > header button, #calm .c-shut { display: grid; place-items: center; flex: none; width: 34px; height: 34px; padding: 0; border-radius: 50%; color: var(--soft-ink) !important; }
@@ -158,7 +158,7 @@
 #calm .c-chips { display: flex; flex-wrap: wrap; gap: 7px; }
 #calm .c-chips button { padding: 8px 15px; border-radius: 999px; background: var(--wash); font-weight: 500; text-align: left; }
 #calm .c-chips button:hover { background: #e6e1d5; }
-#calm .c-askcard .talk { max-height: min(46dvh, 400px); border-radius: 0; background: none; box-shadow: none; animation: none; }
+#calm .c-askcard .talk { max-height: min(46dvh / var(--ui), 400px); border-radius: 0; background: none; box-shadow: none; animation: none; }
 #calm .c-askcard .talk header { padding: 0 0 6px 8px; }
 #calm .c-askcard .talk header button:last-child { display: none; }
 #calm .c-askcard .talk .words { padding: 0 8px; }
@@ -171,7 +171,7 @@
 /* ---- Bottom right: compass and view ---- */
 #calm .c-view { right: 32px; bottom: var(--foot); z-index: 4; min-width: 96px; }
 #calm .c-view > button { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 40px; padding: 0 16px; border-radius: 999px; font-weight: 600; white-space: nowrap; }
-#calm .c-view .c-menu { top: auto; bottom: calc(100% + 12px); max-height: calc(100dvh - 130px); overflow: auto; transform-origin: bottom right; }
+#calm .c-view .c-menu { top: auto; bottom: calc(100% + 12px); max-height: calc(100dvh / var(--ui) - 130px); overflow: auto; transform-origin: bottom right; }
 #calm .maplibregl-ctrl-bottom-right { top: auto !important; right: 32px !important; bottom: 84px !important; width: auto !important; display: block; }
 #calm .maplibregl-ctrl-bottom-right::before { display: none !important; }
 #calm .maplibregl-ctrl-bottom-right .maplibregl-ctrl-group { display: none; }
@@ -181,7 +181,7 @@
 #calm .maplibregl-ctrl-attrib-inner { background: none; color: #7b7365; }
 
 /* ---- The drawer ---- */
-#calm .c-drawer { --pad: 24px; top: 88px; right: var(--edge-px); z-index: 2; box-sizing: border-box; width: 372px; max-height: calc(100dvh - 88px - 204px); border-radius: 26px; background: var(--paper); box-shadow: var(--high); font-size: 15px; animation: arrive 200ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+#calm .c-drawer { --pad: 24px; top: 88px; right: var(--edge-px); z-index: 2; box-sizing: border-box; width: 372px; max-height: calc(100dvh / var(--ui) - 88px - 204px); border-radius: 26px; background: var(--paper); box-shadow: var(--high); font-size: 15px; animation: arrive 200ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 #calm .c-drawer > header { display: flex; align-items: center; justify-content: space-between; padding: 16px 14px 8px var(--pad); }
 #calm .c-drawer > header h1 { margin: 0; font-size: 20px; }
 #calm .c-drawer [role='tablist'] { display: flex; gap: 20px; }
@@ -234,7 +234,7 @@
 
 /* ---- On the map ---- */
 :is(#calm, #tool) .tags { z-index: 1; }
-:is(#calm, #tool) .tags :is(.tag-roof, .tag-garden, .tag-road) { position: absolute; top: 0; left: 0; padding: 5px 12px; border: 0; border-radius: 999px; background: var(--ink); color: #fff; font: 600 15px/1.35 'IBM Plex Sans Variable', system-ui, sans-serif; white-space: nowrap; box-shadow: 0 2px 10px rgb(40 32 20 / 14%); }
+:is(#calm, #tool) .tags :is(.tag-roof, .tag-garden, .tag-road) { position: absolute; top: 0; left: 0; padding: 5px 12px; border: 0; border-radius: 999px; background: var(--ink); color: #fff; font: 600 calc(15px * var(--ui))/1.35 'IBM Plex Sans Variable', system-ui, sans-serif; white-space: nowrap; box-shadow: 0 2px 10px rgb(40 32 20 / 14%); }
 :is(#calm, #tool) .tags :is(.tag-roof, .tag-garden, .tag-road) b { color: inherit; font-weight: 600; }
 :is(#calm, #tool) .tags :is(.tag-roof, .tag-garden, .tag-road) i { top: 100%; right: auto; left: 50%; width: 1.5px !important; height: 16px; background: var(--ink); }
 :is(#calm, #tool) .tags .tag-garden { background: #55803d; } :is(#calm, #tool) .tags .tag-garden i { background: #55803d; }
@@ -265,7 +265,7 @@
 
 /* ---- Less room ---- */
 @media (max-width: 1400px) {
-  #calm:not([data-size='phone']) .c-foot { left: var(--middle); max-width: calc(100vw - var(--right) - 48px); }
+  #calm:not([data-size='phone']) .c-foot { left: var(--middle); max-width: calc(100vw / var(--ui) - var(--right) - 48px); }
 }
 #calm:not([data-size='phone'])[data-raised='true'] .c-result { bottom: 116px; }
 @media (max-width: 1240px) { #calm:not([data-size='phone']):has(.c-pop, .c-askcard) .c-result { display: none; } }
@@ -274,13 +274,13 @@
   #calm:not([data-size='phone']) .c-designs { top: 84px; }
   #calm:not([data-size='phone']) .c-offer { display: none; }
   #calm .say, #calm[data-street='true'] .streettop { top: 150px !important; }
-  #calm:not([data-size='phone']) .c-foot { left: 50%; max-width: calc(100vw - 48px); }
+  #calm:not([data-size='phone']) .c-foot { left: 50%; max-width: calc(100vw / var(--ui) - 48px); }
   #calm:not([data-size='phone']) .maplibregl-ctrl-bottom-right { bottom: 160px !important; }
   #calm:not([data-size='phone']) :is(.c-view) { bottom: 110px; }
-  #calm:not([data-size='phone']) .c-drawer { top: 146px; max-height: calc(100dvh - 146px - 290px); }
+  #calm:not([data-size='phone']) .c-drawer { top: 146px; max-height: calc(100dvh / var(--ui) - 146px - 290px); }
 }
 @media (max-height: 780px) {
-  #calm:not([data-size='phone']) .c-drawer { max-height: calc(100dvh - 88px - 100px); }
+  #calm:not([data-size='phone']) .c-drawer { max-height: calc(100dvh / var(--ui) - 88px - 100px); }
   #calm:not([data-size='phone']):has(.c-drawer) :is(.c-view, .compassbox) { translate: calc(-1 * var(--right) + 8px) 0; }
   #calm:not([data-size='phone']) .c-result h1 { font-size: 46px; }
 }
@@ -289,7 +289,7 @@
 #calm[data-size='phone'] { --edge-px: 12px; --right: 0px; }
 #calm[data-size='phone'] .c-plot > :is(button, .c-name) { height: 44px; }
 #calm[data-size='phone'] .c-plot b { max-width: 110px; }
-#calm[data-size='phone'] .c-designs { top: 68px; max-width: calc(100vw - 24px); }
+#calm[data-size='phone'] .c-designs { top: 68px; max-width: calc(100vw / var(--ui) - 24px); }
 #calm[data-size='phone'] .c-designs label { padding: 4px 13px 5px; font-size: 14px; }
 #calm[data-size='phone'] .c-designs span { font-size: 12px; }
 #calm[data-size='phone'] .c-veil { display: none; }
@@ -324,7 +324,7 @@
 #calm[data-size='phone'] .c-view { top: 206px; right: 12px; bottom: auto; min-width: 67px; }
 #calm[data-size='phone']:not([data-mode='edit']) .c-view { top: 146px; }
 #calm[data-size='phone'] .c-view > button { height: 34px; padding: 0 9px; font-size: 14px; }
-#calm[data-size='phone'] .c-view .c-menu { top: 0; right: 0; bottom: auto; max-height: calc(100dvh - 226px); }
+#calm[data-size='phone'] .c-view .c-menu { top: 0; right: 0; bottom: auto; max-height: calc(100dvh / var(--ui) - 226px); }
 #calm[data-size='phone'] .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib { right: 6px; bottom: 236px; }
 #calm[data-size='phone'][data-bare='true'] .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib { bottom: 4px; }
 #calm[data-size='phone'][data-bare='true'] .c-foot { position: absolute; left: 12px; right: 12px; bottom: 26px; }

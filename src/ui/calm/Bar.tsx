@@ -131,7 +131,7 @@ function AskCard({ size }: { size: Size }) {
   return (
     <div className="c-askcard" ref={card} role="group" aria-label="Ask" onKeyDownCapture={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setWord(null); } }}>
       <header><h2>{said ? 'Ask or change anything' : 'What would you like?'}</h2><button type="button" aria-label="Close" title="Close" onClick={() => setWord(null)}>✕</button></header>
-      {said ? <Talk /> : <div className="c-chips">{askable().slice(0, 4).map((q) => <button type="button" key={q} onClick={() => void ask(q)}>{q}</button>)}</div>}
+      {said ? <Talk /> : <div className="c-chips">{askable().slice(0, 5).map((q) => <button type="button" key={q} onClick={() => void ask(q)}>{q}</button>)}</div>}
       <AskBox size={size} />
     </div>
   );

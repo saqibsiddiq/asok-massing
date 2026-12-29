@@ -1,9 +1,7 @@
-import { useRef, useState } from 'react';
-import { toLocal } from '../geom/projection.ts';
-import { signedArea } from '../geom/ring.ts';
+import { useMemo, useRef, useState } from 'react';
 import type { ProjectInput } from '../rules/types.ts';
 import type { Size } from '../state/layout.ts';
-import { browse, finishDrawing, frame, removeLastPoint, setCalm, setPanels, useStore } from '../state/store.ts';
+import { browse, finishDrawing, outlined, removeLastPoint, setCalm, setPanels, useStore } from '../state/store.ts';
 import { About } from './About.tsx';
 import { NAME } from './Brand.tsx';
 import { Mark } from './calm/Top.tsx';
@@ -15,6 +13,7 @@ import { Get } from './Get.tsx';
 import { OWN_PAGE } from '../state/layout.ts';
 import { Chevron } from './Icons.tsx';
 import { PieceCard } from './PieceCard.tsx';
+import { Search } from './Search.tsx';
 
 const area = (m2: number) => `${Math.round(m2).toLocaleString('en-GB')} m²`;
 
@@ -24,20 +23,23 @@ const PRESS = TOUCH ? 'Tap' : 'Click';
 function DrawPanel() {
   const points = useStore((s) => s.points);
   const count = points.length;
-  const m2 = count < 3 ? 0 : Math.abs(signedArea(points.map((p) => toLocal(frame, p))));
+  const now = useMemo(() => outlined(points), [points]);
   return (
     <>
-      <p className="lead" role="status">{count === 0 ? `${PRESS} the map on one corner of your plot. Start beside its road.`
-        : count < 3 ? `Good. Now ${PRESS.toLowerCase()} the next corner.`
-        : `Add more corners, or press Done.`}</p>
-      <p className="progress">{count === 0 ? 'You need at least 3 corners.'
-        : count < 3 ? `${count} of at least 3 corners` : `${count} corners, ${area(m2)} of land`}</p>
+      <p className="lead" role="status">{count === 0 ? `${PRESS} each corner of your land. Corners snap to the borders.`
+        : count < 3 ? `Good. ${3 - count} more ${count === 2 ? 'corner' : 'corners'} at least.`
+        : now?.problem ?? `Add more corners, or press Done.`}</p>
+      {count === 0 && <Search />}
+      {now?.keep && <div className="outlined">
+        <strong>{area(now.m2)}</strong><span>{count} corners</span>
+        {now.lostM2 >= 1 && <p><i />{area(now.lostM2)} is left out: {now.lost.length ? now.lost.join(', ') : 'road or water'}.</p>}
+      </div>}
       <div className="row">
-        <button type="button" className="primary" disabled={count < 3} onClick={finishDrawing}>Done</button>
-        <button type="button" disabled={count === 0} onClick={removeLastPoint}>Go back one</button>
+        {count > 0 && <button type="button" className="primary" disabled={count < 3} onClick={finishDrawing}>Done</button>}
+        {count > 0 && <button type="button" onClick={removeLastPoint}>Go back one</button>}
         <button type="button" onClick={browse}>Cancel</button>
       </div>
-      <p className="note">Roads and off-limits land are cut out for you.</p>
+      {count > 0 && <p className="note">Wrong spot? Drag a corner to move it.</p>}
       {count === 0 && <Corners />}
     </>
   );

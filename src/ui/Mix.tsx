@@ -9,9 +9,6 @@ import { moneyScale, outcome } from './outcome.ts';
 import { areasOf, floorsIn, landSplit } from './plainText.ts';
 import { OPEN_LIMITS, SHOP_FLOOR_LIMITS } from '../solve/input.ts';
 
-const TIP_MS = 3500;
-
-
 /**
  * A slider between two ends. The handle follows the hand at once and the building once a frame.
  * The scale never changes under the hand. What cannot be used of it now is hatched: `from` and `to` are the ends of the rest.
@@ -27,12 +24,6 @@ function Slider({ name, ends, min, max, step, value, from = min, to = max, stop 
   const waiting = useRef<{ id: number; go: () => void } | null>(null);
   const [held, setHeld] = useState<number | null>(null); // where the hand is, while it is moving
   const calm = useStore((s) => s.calm);
-  const [lately, setLately] = useState(0); // what a slide gives is said while it moves, and a moment longer
-  useEffect(() => {
-    if (!lately || held !== null) return;
-    const id = setTimeout(() => setLately(0), TIP_MS);
-    return () => clearTimeout(id);
-  }, [lately, held]);
   const letGo = () => {
     if (waiting.current) {
       cancelAnimationFrame(waiting.current.id);
@@ -52,7 +43,6 @@ function Slider({ name, ends, min, max, step, value, from = min, to = max, stop 
     const v = Math.max(from, asked);
     setAgainst(asked < from);
     setHeld(v);
-    setLately((n) => n + 1);
     if (waiting.current) cancelAnimationFrame(waiting.current.id);
     const go = () => { waiting.current = null; onMove(v); };
     waiting.current = { id: requestAnimationFrame(go), go };
@@ -61,7 +51,7 @@ function Slider({ name, ends, min, max, step, value, from = min, to = max, stop 
   const says = said ?? shares.filter(([share]) => share > 0).map(([share, what]) => `${share}% ${what}`).join(', ') + note;
   const place = (v: number) => `calc(9px + (100% - 18px) * ${Math.max(0, Math.min(1, (v - min) / (max - min))).toFixed(4)})`; // the middle of the handle
   const [lost, spare] = [from > min, to < max - step / 2];
-  const told = calm || lately > 0;
+  const told = calm || held !== null; // it lies over the next slider, so it goes the moment this one is let go
   const words = calm ? ends : head;
   return (
     <div className="mix" data-kind={kind}>
@@ -69,8 +59,10 @@ function Slider({ name, ends, min, max, step, value, from = min, to = max, stop 
       <span className="track" style={{ '--at': place(Math.max(from, Math.min(at, to))), '--from': lost ? place(from) : '0%', '--to': spare ? place(to) : '100%' } as React.CSSProperties}>
       {lost && <i className="off low" />}{spare && <i className="off high" />}
       <input
+        // React's `change` comes once more after letting go, so only `input` moves the handle.
         ref={input} type="range" aria-label={name} aria-valuetext={says} min={min} max={max} step={step} value={at}
-        onChange={(e) => move(Number(e.target.value))} onPointerUp={letGo} onPointerCancel={letGo} onBlur={letGo}
+        onChange={(e) => { if (e.nativeEvent.type !== 'change') move(Number(e.target.value)); }}
+        onPointerUp={letGo} onPointerCancel={letGo} onBlur={letGo}
       />
       </span>
       {calm && shares.length > 0 && <span className="parts" aria-hidden="true">{shares.map(([share, what, colour]) => <i key={what} style={{ flexGrow: share, background: colour }} />)}</span>}

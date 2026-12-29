@@ -18,6 +18,7 @@ export interface App { page: Page; errors: string[] }
 export async function open({ width = 1280, height = 820, hash = '', streets = false } = {}): Promise<App> {
   const context = await browser.newContext({ viewport: { width, height }, permissions: ['clipboard-read', 'clipboard-write'], hasTouch: width < 640 });
   const page = await context.newPage();
+  await page.addInitScript(() => { try { localStorage.setItem('plot-demo', 'seen'); } catch { /* a blank page */ } }); // the demo has a test of its own
   page.setDefaultTimeout(8000); // a button that is not there should fail fast
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -168,3 +169,12 @@ export const buildingBox = (app: App) => app.page.evaluate(() => {
   }
   return out;
 });
+
+/** What a slider says while it is held. It only shows then, so this holds it still for a moment. */
+export const heldNote = async (page: Page, name: string) => {
+  const slider = page.getByLabel(name);
+  await slider.evaluate((el: any) => { el._valueTracker?.setValue(''); el.dispatchEvent(new Event('input', { bubbles: true })); });
+  const text = await page.locator('.mix .tip').innerText();
+  await slider.dispatchEvent('change');
+  return text;
+};

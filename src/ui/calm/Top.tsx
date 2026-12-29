@@ -5,7 +5,7 @@ import { takePicture } from '../../render/picture.ts';
 import type { Size } from '../../state/layout.ts';
 import { backToLand, besides, browse, EXAMPLE_ID, land, look, redo, setBare, setCalm, setDrawer, setShaping, setWord, showDesign, startDrawing, startWith, undo, useStore } from '../../state/store.ts';
 import { About } from '../About.tsx';
-import { NAME } from '../Brand.tsx';
+import { Logo, NAME } from '../Brand.tsx';
 import { designNames } from '../compare.ts';
 import { saveModel, savePicture, saveSheet, today } from '../files.ts';
 import { floorsIn, keyFigures } from '../plainText.ts';
@@ -14,7 +14,7 @@ import { useSaying } from '../useSaying.ts';
 import { Menu, Sign } from './bits.tsx';
 
 export const Mark = () => (
-  <span className="c-mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18"><path fill="#fff" d="M6 2h7v4H6zM3 7h10v3H3zM5 11h10v2.4H5z" /><path fill="#5b8cff" d="M2 15h14v1.4H2z" /></svg></span>
+  <span className="c-mark" aria-hidden="true"><Logo size={22} /></span>
 );
 
 /** Which land this is, and what can be done with it. */

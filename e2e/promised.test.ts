@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Page } from 'playwright-core';
-import { build, gets, more, open, pick, rule, still, tab } from './app.ts';
+import { build, gets, heldNote, more, open, pick, rule, still, tab } from './app.ts';
 
 const example = async (size = {}) => {
   const app = await open(size);
@@ -52,7 +52,7 @@ describe('more to choose from', () => {
       for (let i = 0; i < times; i++) await page.keyboard.press(key);
       await page.waitForTimeout(200);
     };
-    const line = () => page.locator('.mix[data-kind=budget] .tip').innerText();
+    const line = () => heldNote(page, 'Budget to build');
     await press('Budget to build', 'ArrowLeft', 20);
     const [money, garden] = [await at('Budget to build'), await at('Building or garden')];
     expect(await line()).toContain('all your budget pays for');
