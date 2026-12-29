@@ -1,0 +1,12 @@
+{
+  "note": "Heights for well-known buildings that OpenStreetMap has wrong or not at all. 'floors' become 3.2 m each, as for OpenStreetMap floor counts. 'read' is false where the page refused to open and only a search summary of it was seen. A height covers the whole mapped outline, so a tower on a wider base looks bulkier than it is.",
+  "checked": "2026-12-29",
+  "buildings": [
+    { "id": "way/401358382", "name": "The Esse Asoke", "heightM": 236.8, "read": true, "source": "https://www.skyscrapercenter.com/building/the-esse-asoke/28590" },
+    { "id": "way/539013391", "name": "Exchange Tower, the tower above its base", "heightM": 175, "read": true, "source": "https://www.scraperbase.com/Thailand/Bangkok/Exchange_Tower" },
+    { "id": "way/176195933", "name": "Jasmine City", "floors": 28, "read": false, "source": "https://lazudi.com/th-en/bangkok/project/jasmine-city-building-4837" },
+    { "id": "way/25829350", "name": "Hilton Bangkok Grande Asoke", "floors": 28, "read": false, "source": "https://www.northstarmeetingsgroup.com/Meeting-Event-Venues/Bangkok/Convention-Hotel/Hilton-Bangkok-Grande-Asoke-p59330578" },
+    { "id": "way/223087317", "name": "Wind Sukhumvit 23", "floors": 22, "read": false, "source": "https://www.fazwaz.com/projects/thailand/bangkok/watthana/khlong-toei-nuea/wind-sukhumvit-23" },
+    { "id": "way/340659399", "name": "Mövenpick Hotel Sukhumvit 15", "floors": 7, "read": false, "source": "https://www.agoda.com/movenpick-hotel-sukhumvit-15-bangkok/hotel/bangkok-th.html" }
+  ]
+}
