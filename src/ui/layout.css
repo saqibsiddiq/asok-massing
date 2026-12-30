@@ -282,10 +282,11 @@ main[data-mode='draw']:not([data-size='phone']) .panel.start { height: auto; max
 .demohand[data-down='true'] i { scale: 1; opacity: 1; transition-duration: 150ms; }
 .demo { position: absolute; bottom: var(--low); left: 50%; z-index: 9; box-sizing: border-box; width: 540px; max-width: calc(100vw / var(--ui) - 20px); padding: 16px 22px 14px; border-radius: 24px; background: var(--ink); color: #fff; box-shadow: 0 24px 60px rgb(27 25 22 / 30%), 0 4px 14px rgb(27 25 22 / 18%); transform: translateX(-50%); animation: demoin 620ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
 @keyframes demoin { from { opacity: 0; transform: translate(-50%, 28px); } }
-.demoparts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+.demoparts { display: grid; grid-template-columns: 3fr 6fr 4fr minmax(max-content, 1fr); gap: 12px; margin-bottom: 14px; }
 .demo .demoparts button { display: grid; gap: 7px; padding: 4px 0; border-radius: 4px; color: rgb(255 255 255 / 62%); font-size: 12.5px; font-weight: 500; text-align: left; transition: color 300ms ease; }
 .demo .demoparts button:is(:hover, [aria-current]) { background: none; color: #fff; }
-.demoparts i { height: 3px; overflow: hidden; border-radius: 2px; background: rgb(255 255 255 / 22%); }
+.demoparts span { display: flex; gap: 3px; }
+.demoparts i { flex: 1; height: 3px; overflow: hidden; border-radius: 2px; background: rgb(255 255 255 / 22%); }
 .demoparts b { display: block; height: 100%; border-radius: 2px; background: #fff; transform: scaleX(0); transform-origin: left; }
 .demowords { display: flex; align-items: center; gap: 16px; min-height: 76px; }
 .demowords .logo { flex: none; }

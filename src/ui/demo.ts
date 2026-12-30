@@ -52,14 +52,14 @@ function twoPlots(): { id: string; at: Vec2 }[] {
 }
 
 export const SCENES: readonly Scene[] = [
-  { part: 0, title: `Welcome to ${NAME}`, text: 'Pick a piece of land in Bangkok and see what you could build on it.', ms: 6000, low: true, on: 'bare' },
-  { part: 0, title: 'Find empty land', text: 'Green plots look empty. Red ones are off limits.', ms: 6500, low: true, on: 'land',
+  { part: 0, title: `Welcome to ${NAME}`, text: 'Pick a piece of land in Bangkok and see what you could build on it.', ms: 5500, low: true, on: 'bare' },
+  { part: 0, title: 'Find empty land', text: 'Green plots look empty. Red ones are off limits.', ms: 5700, low: true, on: 'land',
     act: async ({ wait, point }) => {
-      await wait(1500);
+      await wait(1100);
       for (const { id, at } of twoPlots()) { await point(spotOf(at)); useStore.setState({ hover: id }); await wait(900); }
       useStore.setState({ hover: null });
     } },
-  { part: 0, title: 'Or draw your own', text: 'Click each corner. It snaps to the edge of the land.', ms: 7500, low: true, on: 'land',
+  { part: 0, title: 'Or draw your own', text: 'Click each corner. It snaps to the edge of the land.', ms: 7000, low: true, on: 'land',
     act: async ({ wait, press }) => {
       const ring = land.get(EXAMPLE_ID)?.ring ?? [];
       startDrawing();
@@ -68,16 +68,16 @@ export const SCENES: readonly Scene[] = [
       await wait(1900);
       for (const c of new Set(corners)) await press(spotOf(c), () => addPoint(toLngLat(frame, c)));
     } },
-  { part: 1, title: 'See what fits', text: `The blue shape is the most the law allows. ${TOUCH ? 'Turn it with two fingers.' : 'Turn it with two fingers, or drag with the right mouse button.'}`, ms: 6800, low: true },
-  { part: 1, title: 'Compare three designs', text: 'The same land, built tall, low or in steps.', ms: 7500, at: '.designs',
+  { part: 1, title: 'See what fits', text: `The blue shape is the most the law allows. ${TOUCH ? 'Turn it with two fingers.' : 'Turn it with two fingers, or drag with the right mouse button.'}`, ms: 6300, low: true },
+  { part: 1, title: 'Compare three designs', text: 'The same land, built tall, low or in steps.', ms: 6700, at: '.designs',
     act: async ({ wait, press }) => {
       await wait(500);
-      for (const [n, id] of [[2, 'B'], [3, 'C'], [1, 'A']] as const) { await press(`.designs label:nth-of-type(${n})`, () => showDesign(id)); await wait(900); }
+      for (const [n, id] of [[2, 'B'], [3, 'C'], [1, 'A']] as const) { await press(`.designs label:nth-of-type(${n})`, () => showDesign(id)); await wait(700); }
     } },
-  { part: 1, title: 'Choose what it is for', text: 'Homes, offices, shops or a hotel. Each has its own rules.', ms: 7500, panels: { tab: 'choose' }, at: '.uses',
+  { part: 1, title: 'Choose what it is for', text: 'Homes, offices, shops or a hotel. Each has its own rules.', ms: 6700, panels: { tab: 'choose' }, at: '.uses',
     act: async ({ wait, press }) => {
       await wait(500);
-      for (const [n, use] of [[5, 'hotel'], [2, 'office'], [1, 'condo']] as const) { await press(`.uses label:nth-of-type(${n})`, () => changePlan({ use }, 'A')); await wait(900); }
+      for (const [n, use] of [[5, 'hotel'], [2, 'office'], [1, 'condo']] as const) { await press(`.uses label:nth-of-type(${n})`, () => changePlan({ use }, 'A')); await wait(700); }
     } },
   { part: 1, title: 'Set your budget and garden', text: 'Slide, and the building follows your hand.', ms: 9000, panels: { tab: 'choose' }, at: '.mix[data-kind=budget]',
     act: async ({ wait, drag, ring }) => {
@@ -91,24 +91,32 @@ export const SCENES: readonly Scene[] = [
       const garden = (k: number) => mix({ openPct: k <= 0 ? from : Math.round(least + (72 - least) * k) }, 'A');
       await drag('Building or garden', 1500, garden); await wait(500); await drag('Building or garden', 1100, (k) => garden(1 - k));
     } },
-  { part: 1, title: 'Add the land next door', text: 'More land can mean a bigger building, if the owner would sell.', ms: 7500, panels: { tab: 'choose', choose: 'land' }, at: '.mine',
+  { part: 1, title: 'Add the land next door', text: 'More land can mean a bigger building, if the owner would sell.', ms: 5500, panels: { tab: 'choose', choose: 'land' }, at: '.mine',
     act: async ({ wait, press }) => {
-      await wait(900);
+      await wait(600);
       await press(`[data-piece="${NEXT_DOOR}"]`, () => addPiece(NEXT_DOOR));
       look('3d'); // back far enough for the bigger building
       sway();
     } },
-  { part: 2, title: 'Every rule is checked', text: 'Press one to see it on the building and read the law.', ms: 7000, panels: { tab: 'get', get: 'rules' }, at: '.fold-rules',
+  { part: 1, title: 'Just ask', text: 'Ask anything, or say what to change, like “make it a hotel”.', ms: 7000, at: '.askbar',
+    act: async ({ wait, press }) => {
+      const talking = useChat.getState().said.length > 0;
+      const [q] = askable();
+      await wait(300);
+      await press('.askbar', () => { if (talking) setOpen(true); else void ask(q); });
+      useDemo.setState({ hand: null });
+    } },
+  { part: 2, title: 'Every rule is checked', text: 'Press one to see it on the building and read the law.', ms: 5500, panels: { tab: 'get', get: 'rules' }, at: '.fold-rules',
     act: async ({ wait, press }) => { await wait(700); await press('[data-rule=HEIGHT_2H]', () => { if (s().rule !== 'HEIGHT_2H') showRule('HEIGHT_2H'); }); } },
-  { part: 2, title: 'What it costs', text: 'And what it must sell for. Prices are our guess, so put in your own.', ms: 6000, panels: { tab: 'get', get: 'money' }, at: '.fold-money' },
-  { part: 2, title: 'Follow the sun', text: 'See whose light your building takes, hour by hour.', ms: 8500, low: true, at: '.sunbar',
+  { part: 2, title: 'What it costs', text: 'And what it must sell for. Prices are our guess, so put in your own.', ms: 5500, panels: { tab: 'get', get: 'money' }, at: '.fold-money' },
+  { part: 2, title: 'Follow the sun', text: 'See whose light your building takes, hour by hour.', ms: 7700, low: true, at: '.sunbar',
     act: async ({ wait, press, drag }) => {
       await wait(300);
       await press('.viewbar .sunny', () => setSun({ season: 'dec', hour: 8 }));
       await wait(500);
       await drag('Time of day', 4200, (k) => setSun({ season: 'dec', hour: 8 + Math.round(20 * 8.5 * k) / 20 }));
     } },
-  { part: 2, title: 'Stand in the street', text: 'Look up at it from the pavement, or see a photo of today.', ms: 7500, low: true,
+  { part: 2, title: 'Stand in the street', text: 'Look up at it from the pavement, or see a photo of today.', ms: 7700, low: true,
     act: async ({ wait, press, during }) => {
       await wait(300);
       await press('.viewbar button:nth-of-type(3)', () => look('street'));
@@ -121,15 +129,7 @@ export const SCENES: readonly Scene[] = [
         was = to;
       });
     } },
-  { part: 3, title: 'Just ask', text: 'Ask anything, or say what to change, like “make it a hotel”.', ms: 7000, at: '.askbar',
-    act: async ({ wait, press }) => {
-      const talking = useChat.getState().said.length > 0;
-      const [q] = askable();
-      await wait(300);
-      await press('.askbar', () => { if (talking) setOpen(true); else void ask(q); });
-      useDemo.setState({ hand: null });
-    } },
-  { part: 3, title: 'Take it with you', text: 'Send a link, or save a report, a spreadsheet or a 3D model.', ms: 6500, low: true,
+  { part: 3, title: 'Take it with you', text: 'Send a link, or save a report, a spreadsheet or a 3D model.', ms: 5500, low: true,
     act: async ({ wait, press }) => { await wait(300); await press(SHARE, () => openMenu(true)); } },
 ];
 const SHARE = '.actions .share > button, .actions .more > button';
@@ -170,13 +170,10 @@ function tidy({ on, panels, low }: Pick<Scene, 'on' | 'panels' | 'low'>): void {
 const sway = () => spin(!STILL && !get().paused && s().mode === 'edit' && s().camera.look === '3d');
 
 let gone = 0; // of the scene that is on, in ms
-/** How far each part has come, from 0 to 1. */
-export function partsDone(): number[] {
-  const { at } = get();
-  return PARTS.map((_, part) => {
-    const all = SCENES.map((x, i) => ({ ms: x.ms, part: x.part, done: at === null ? 0 : i < at ? 1 : i > at ? 0 : STILL ? 1 : Math.min(1, gone / x.ms) })).filter((x) => x.part === part);
-    return all.reduce((sum, x) => sum + x.ms * x.done, 0) / all.reduce((sum, x) => sum + x.ms, 0);
-  });
+/** How much of each scene has played, from 0 to 1. */
+export function scenesDone(): number[] {
+  const { at } = useDemo.getState();
+  return SCENES.map((x, i) => (at === null || i > at ? 0 : i < at || STILL ? 1 : Math.min(1, gone / x.ms)));
 }
 
 const [GO_MS, PRESS_MS] = [720, 170]; // the pointer on its way, and pressing

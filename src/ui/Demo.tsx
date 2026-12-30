@@ -3,7 +3,7 @@ import { pull } from '../render/motion.ts';
 import type { Moving } from '../render/motion.ts';
 import { EXAMPLE_ID, startDrawing, startWith } from '../state/store.ts';
 import { Logo } from './Brand.tsx';
-import { endDemo, goToPart, goToScene, PARTS, partsDone, SCENES, setPaused, STILL, useDemo } from './demo.ts';
+import { endDemo, goToPart, goToScene, PARTS, SCENES, scenesDone, setPaused, STILL, useDemo } from './demo.ts';
 import type { Spot } from './demo.ts';
 
 /** What has to scroll to bring it into view. */
@@ -40,7 +40,7 @@ function spotOf(at: Spot): readonly number[] | null {
   return [box.left + half + (box.width - 2 * half) * share, box.top + half];
 }
 
-/** The highlight and the pointer. Both glide to whatever the scene is about, wherever it moves, and the chapters fill up as it plays. */
+/** The highlight and the pointer. Both glide to whatever the scene is about, wherever it moves, and a small bar for each scene fills up as it plays. */
 function Stage() {
   const ring = useRef<HTMLDivElement>(null);
   const hand = useRef<HTMLDivElement>(null);
@@ -85,7 +85,7 @@ function Stage() {
         h.dataset.down = String(d.down);
       }
       const bars = document.querySelectorAll<HTMLElement>('.demoparts b');
-      partsDone().forEach((share, i) => { if (bars[i]) bars[i].style.transform = `scaleX(${share})`; });
+      scenesDone().forEach((share, i) => { if (bars[i]) bars[i].style.transform = `scaleX(${share})`; });
       id = requestAnimationFrame(step);
     };
     id = requestAnimationFrame(step);
@@ -131,7 +131,7 @@ export function Demo() {
       <section className="demo" aria-label="Demo" data-paused={paused} data-low={!scene || scene.low}>
         {scene ? <>
           <nav className="demoparts" aria-label="Chapters">
-            {PARTS.map((name, i) => <button key={name} type="button" aria-current={scene.part === i ? 'step' : undefined} onClick={() => goToPart(i)}><i><b /></i>{name}</button>)}
+            {PARTS.map((name, i) => <button key={name} type="button" aria-current={scene.part === i ? 'step' : undefined} onClick={() => goToPart(i)}><span>{SCENES.filter((x) => x.part === i).map((x) => <i key={x.title}><b /></i>)}</span>{name}</button>)}
           </nav>
           <div aria-live="polite" key={at} className="demowords">{at === 0 && <Logo size={34} />}<div><h2>{scene.title}</h2><p>{scene.text}</p></div></div>
           <footer>
