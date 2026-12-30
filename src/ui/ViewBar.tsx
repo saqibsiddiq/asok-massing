@@ -9,7 +9,7 @@ const VIEWS: readonly [Look, string, string][] = [['3d', '3D', 'Look at it from 
 /** Where to look from. What to show waits behind the dots. */
 export function ViewBar() {
   const at = useStore((s) => s.camera.look);
-  const spinning = useStore((s) => s.spinning);
+  const spinning = useStore((s) => s.spinning && !s.cinema);
   const view = useStore((s) => s.view);
   const sun = useStore((s) => s.sun);
   const works = useStore((s) => { const r = s.designs[s.shown]; return r?.ok ? r.design : null; });
@@ -51,7 +51,7 @@ export function BareBar() {
   const input = useStore((s) => s.input);
   const designs = useStore((s) => s.designs);
   const shown = useStore((s) => s.shown);
-  const spinning = useStore((s) => s.spinning);
+  const spinning = useStore((s) => s.spinning && !s.cinema);
   const r = designs[shown];
   const first = r?.ok && input ? keyFigures(r.design, input)[0] : null;
   return (

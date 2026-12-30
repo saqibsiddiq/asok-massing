@@ -274,34 +274,53 @@ main[data-mode='draw']:not([data-size='phone']) .panel.start { height: auto; max
 
 /* ---- The demo ---- */
 .demoshield { position: absolute; inset: 0; z-index: 7; }
-.demoring { z-index: 8; transition: transform 240ms ease, width 240ms ease, height 240ms ease; }
-.demo { position: absolute; bottom: var(--low); left: 50%; z-index: 9; box-sizing: border-box; width: 520px; max-width: calc(100vw / var(--ui) - 20px); padding: 16px 20px 12px; border-radius: 22px; background: var(--ink); color: #fff; box-shadow: var(--far); transform: translateX(-50%); animation: fade 240ms ease; }
-.demobar { display: flex; gap: 4px; margin-bottom: 12px; }
-.demobar i { flex: 1; height: 3px; overflow: hidden; border-radius: 2px; background: rgb(255 255 255 / 24%); }
-.demobar i[data-done='true'], .demobar b { background: #fff; }
-.demobar b { display: block; height: 100%; transform-origin: left; animation: demofill linear both; }
-.demo[data-paused='true'] .demobar b { animation-play-state: paused; }
-@keyframes demofill { from { transform: scaleX(0); } }
-.demowords { min-height: 70px; animation: fade 260ms ease; }
-.demo h2 { margin: 0 0 3px; font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
-.demo p { margin: 0; color: rgb(255 255 255 / 84%); font-size: 14.5px; line-height: 1.45; }
-.demo footer { display: flex; justify-content: flex-end; gap: 4px; margin-top: 8px; }
-.demo button { padding: 8px 14px; border: 0; border-radius: 999px; background: none; color: #fff; font-weight: 500; }
+.demoring { position: absolute; top: 0; left: 0; z-index: 8; box-sizing: border-box; border: 2px solid var(--mine); box-shadow: 0 0 0 5px rgb(29 78 216 / 14%), 0 10px 40px rgb(29 78 216 / 16%); opacity: 0; transition: opacity 260ms ease; pointer-events: none; will-change: transform; }
+.demohand { position: absolute; top: 0; left: 0; z-index: 10; width: 0; height: 0; opacity: 0; transition: opacity 240ms ease; pointer-events: none; will-change: transform; }
+.demohand svg { position: absolute; top: -4px; left: -6px; overflow: visible; fill: var(--ink); stroke: #fff; stroke-width: 1.8; stroke-linejoin: round; filter: drop-shadow(0 3px 5px rgb(27 25 22 / 34%)); transform-origin: 6px 4px; transition: scale 150ms ease; }
+.demohand[data-down='true'] svg { scale: 0.86; }
+.demohand i { position: absolute; top: -21px; left: -21px; width: 42px; height: 42px; border-radius: 50%; background: rgb(29 78 216 / 26%); scale: 0.3; opacity: 0; transition: scale 420ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 420ms ease; }
+.demohand[data-down='true'] i { scale: 1; opacity: 1; transition-duration: 150ms; }
+.demo { position: absolute; bottom: var(--low); left: 50%; z-index: 9; box-sizing: border-box; width: 540px; max-width: calc(100vw / var(--ui) - 20px); padding: 16px 22px 14px; border-radius: 24px; background: var(--ink); color: #fff; box-shadow: 0 24px 60px rgb(27 25 22 / 30%), 0 4px 14px rgb(27 25 22 / 18%); transform: translateX(-50%); animation: demoin 620ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+@keyframes demoin { from { opacity: 0; transform: translate(-50%, 28px); } }
+.demoparts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+.demo .demoparts button { display: grid; gap: 7px; padding: 4px 0; border-radius: 4px; color: rgb(255 255 255 / 62%); font-size: 12.5px; font-weight: 500; text-align: left; transition: color 300ms ease; }
+.demo .demoparts button:is(:hover, [aria-current]) { background: none; color: #fff; }
+.demoparts i { height: 3px; overflow: hidden; border-radius: 2px; background: rgb(255 255 255 / 22%); }
+.demoparts b { display: block; height: 100%; border-radius: 2px; background: #fff; transform: scaleX(0); transform-origin: left; }
+.demowords { display: flex; align-items: center; gap: 16px; min-height: 76px; }
+.demowords .logo { flex: none; }
+.demowords :is(.logo, h2, p) { animation: demowords 520ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.demowords p { animation-delay: 90ms; }
+@keyframes demowords { from { opacity: 0; transform: translateY(9px); } }
+.demo h2 { margin: 0 0 5px; font-size: 22px; font-weight: 600; line-height: 1.2; letter-spacing: -0.02em; }
+.demo p { margin: 0; color: rgb(255 255 255 / 80%); font-size: 15px; line-height: 1.45; text-wrap: balance; }
+.demo footer { display: flex; justify-content: flex-end; gap: 4px; margin-top: 10px; }
+.demo button { padding: 9px 15px; border: 0; border-radius: 999px; background: none; color: #fff; font-weight: 500; transition: background 160ms ease; }
 .demo button:hover:not(:disabled) { background: rgb(255 255 255 / 14%); }
 .demo button:disabled { opacity: 0.35; }
 .demo button.next { background: #fff; color: var(--ink); font-weight: 600; }
 .demo button.next:hover { background: #ece8df; }
-.demo .demoskip { margin: 0 auto 0 -14px; color: rgb(255 255 255 / 74%); }
+.demo .demoskip { margin: 0 auto 0 -15px; color: rgb(255 255 255 / 74%); }
 .demo :focus-visible { outline: 2px solid #8fb1ff; outline-offset: 2px; }
-main[data-demo] :is(.hint, .say) { display: none; }
+main[data-demo] :is(.hint, .say, .barebar, .near-label) { display: none; }
 main[data-demo='on'] .askbar { visibility: hidden; }
-main#tool[data-demo]:not([data-size='phone']) .sunbar { bottom: calc(var(--low) + 190px); }
-main[data-demo] .near-label { display: none; }
-main[data-demo='ask']:not([data-size='phone']) .askbar { bottom: calc(var(--low) + 190px); }
-main[data-size='phone'] .demo { bottom: 10px; width: calc(100vw / var(--ui) - 20px); padding: 14px 16px 10px; }
+main#tool[data-demo]:not([data-size='phone']) .sunbar { bottom: calc(var(--low) + 214px); }
+main[data-demo='ask']:not([data-size='phone']) .askbar { bottom: calc(var(--low) + 214px); }
+main[data-demo] :is(.panel, .topbar, .viewbar, .legend) { animation: fade 420ms ease; } /* they come back softly after the opening */
+main[data-demo] .street { transition: opacity 800ms ease; }
+main[data-demo] .street:not([data-drawn='true']) { opacity: 0; } /* the map stays until the street is there */
+main[data-demo] :is(.corner, .middle, .edge-label) { visibility: hidden; }
+main[data-demo] .doneshaping { display: none; }
+main[data-size='phone'] .demo { top: 66px; bottom: auto; width: calc(100vw / var(--ui) - 20px); padding: 12px 16px 8px; border-radius: 20px; animation-name: demodown; transition: translate 700ms cubic-bezier(0.3, 0.8, 0.3, 1); }
+main[data-size='phone'] .demo[data-low='true'] { translate: 0 calc(100dvh / var(--ui) - 100% - 78px); }
+@keyframes demodown { from { opacity: 0; transform: translate(-50%, -20px); } }
+main[data-size='phone'] .demoparts { margin-bottom: 8px; }
+main[data-size='phone'] .demowords { min-height: 66px; gap: 12px; }
+main[data-size='phone'] .demo h2 { margin-bottom: 3px; font-size: 18px; }
+main[data-size='phone'] .demo p { font-size: 14px; line-height: 1.4; }
+main[data-size='phone'] .demo footer { margin-top: 4px; }
 main[data-size='phone'] .demoend button { flex: auto; padding: 9px 8px; font-size: 13px; white-space: nowrap; }
-main[data-size='phone'] .demo[data-top='true'] { top: 66px; bottom: auto; }
-@media (prefers-reduced-motion: reduce) { .demobar b, .demowords, .demoring { animation: none; transition: none; } }
+@media (prefers-reduced-motion: reduce) { .demo, .demowords :is(.logo, h2, p), main[data-demo] :is(.panel, .topbar, .viewbar, .legend) { animation: none; } .demoring { transition: none; } }
 
 /* ---- How sure is it? ---- */
 dialog.about.sure { width: min(560px, calc(100vw / var(--ui) - 24px)); border-radius: 26px; background: #fff; box-shadow: 0 0 0 1px rgb(27 25 22 / 6%), 0 24px 64px rgb(27 25 22 / 28%); font-size: 14px; animation: surein 320ms cubic-bezier(0.2, 0.8, 0.2, 1); }

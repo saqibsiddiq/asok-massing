@@ -1,5 +1,5 @@
 /** The name in one place, so it is easy to change. */
-export const NAME = 'Setback';
+export const NAME = 'Aakar';
 
 /** Three floors stepping back along the legal slope. One colour: it takes the colour of the text around it. */
 export const Logo = ({ size = 26 }: { size?: number }) => (

@@ -74,7 +74,7 @@ function Rules({ input, site, design, n }: All) {
       <ul className="c-rules">
         {list.map(({ c, note }) => (
           <li key={c.id} data-status={c.status}>
-            <button type="button" aria-expanded={lit === c.id} onClick={() => showRule(c.id)}>
+            <button type="button" data-rule={c.id} aria-expanded={lit === c.id} onClick={() => showRule(c.id)}>
               <i aria-hidden="true">{MARKS[c.status]}</i><span>{nameOf(c.id)}</span><b>{valueOf(c, design, n)}</b>
               {note && lit !== c.id && <small>{note}</small>}
             </button>

@@ -83,7 +83,7 @@ export function MyLand({ input }: { input: ProjectInput }) {
               </button>
               {p.kind === 'protected' ? <b className="tag stop">Off limits</b>
                 : asks[p.id] === 'no' ? <b className="tag stop">No</b>
-                : <button type="button" className="small" aria-label={`Add ${pieceName(p)}`} onClick={() => { setHover(null); addPiece(p.id); }}>Add</button>}
+                : <button type="button" className="small" data-piece={p.id} aria-label={`Add ${pieceName(p)}`} onClick={() => { setHover(null); addPiece(p.id); }}>Add</button>}
             </li>
           ))}
         </ul>

@@ -20,14 +20,14 @@ describe('the demo', () => {
     expect(await card(page).count()).toBe(0); // seen before
     await first(page);
     await card(page).waitFor();
-    expect(await title(page)).toBe('Find land');
-    await expect.poll(() => title(page), { timeout: 12000 }).toBe('Or draw your own');
+    expect(await title(page)).toBe('Welcome to Aakar');
+    await expect.poll(() => title(page), { timeout: 12000 }).toBe('Find empty land');
     await button(page, 'Pause').click();
     const held = await title(page);
     await page.waitForTimeout(9000);
     expect(await title(page)).toBe(held);
-    for (let i = 0; i < 11; i++) await card(page).getByRole('button', { name: 'Next' }).click(); // faster than the scenes themselves
-    expect(await title(page)).toBe('Undo, compare and share');
+    for (let i = 0; i < 12; i++) await card(page).getByRole('button', { name: 'Next' }).click(); // faster than the scenes themselves
+    expect(await title(page)).toBe('Take it with you');
     await card(page).getByRole('button', { name: 'Next' }).click();
     expect(await title(page)).toBe('Your turn');
     await button(page, 'Pick empty land').click();
@@ -54,13 +54,21 @@ describe('the demo', () => {
     await more(page, 'How sure is this?');
     await button(page, 'Watch the demo').click();
     await card(page).waitFor();
-    await page.keyboard.press('ArrowRight');
-    await page.keyboard.press('ArrowRight');
+    await card(page).getByRole('button', { name: 'Building' }).click(); // a chapter starts at its first scene
     await expect.poll(() => title(page)).toBe('See what fits');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(() => title(page)).toBe('Set your budget and garden');
+    const floors = () => page.evaluate(() => (window as any).asok.useStore.getState().designs.A.design.metrics.gfaM2 as number);
+    const most = await floors();
+    await expect.poll(async () => (await floors()) < most * 0.8, { timeout: 6000 }).toBe(true); // the pointer drags the slider, and the building follows
+    await expect.poll(async () => (await floors()) === most, { timeout: 6000 }).toBe(true); // and it comes back, so the next scene does not jump
     await page.keyboard.press('Escape');
     expect(await card(page).count()).toBe(0);
     expect(new URL(page.url()).hash).toBe(hash);
     expect((await state(page)).mode).toBe('edit');
+    expect(await page.evaluate(() => { const s = (window as any).asok.useStore.getState(); return [s.cinema, s.spinning, s.bare]; })).toEqual([null, false, false]);
     noErrors(app);
   });
 });

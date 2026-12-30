@@ -1,4 +1,4 @@
-# Setback: what can you build near Asok?
+# Aakar: what can you build near Asok?
 
 Draw a plot in Sukhumvit-Asok, Bangkok, or pick one from the map. The tool works out what the law allows there, fills that space with up to three designs, and checks each one rule by rule. It covers city plan zone พ.5 and the land around it.
 

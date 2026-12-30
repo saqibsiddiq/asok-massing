@@ -1,4 +1,4 @@
-import { sizeOf, taken } from '../state/layout.ts';
+import { sizeOf, taken, uiScale } from '../state/layout.ts';
 import { Map as MapLibreMap, Marker, NavigationControl, setWorkerUrl } from 'maplibre-gl';
 import type { GeoJSONSource, MapMouseEvent } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
@@ -61,6 +61,8 @@ export const edgeType = (data: EdgeKind) => (data.kind === 'road' ? 'road' : dat
 const PALE_GROUND = { greens: '#e2e8d8', kerbs: '#ebe8e1', tarmac: '#dcd8cf' };
 const GROUND = { green: '#cfd9bd', wood: '#bfcdaa', pitch: '#c5d3bd', kerb: '#e3dfd6', tar: '#bdbbb7' };
 const LIGHT = { anchor: 'map', position: [1.2, 211, 35] as [number, number, number], intensity: 0.12 } as const; // from where the building is lit
+/** Where a place on the ground is in the window now, for whatever has to point at it. */
+export const onScreen: { of: ((p: LngLat) => Vec2) | null } = { of: null };
 const ARRIVE_MS = 1100; // the camera's way to a new plot
 const DRAW_COLOUR = '#1d4ed8';
 const CLOSE_PX = 14;
@@ -278,6 +280,7 @@ export async function createPlotMap(container: HTMLElement, signal: AbortSignal)
     map.triggerRepaint();
   });
   let arriving = 0;
+  const pace = () => (useStore.getState().cinema ? 1.9 : 1); // the demo takes its time
   signal.addEventListener('abort', () => { height.stop(); clearTimeout(arriving); }, { once: true });
   /** The first building on a plot rises as the camera gets there, and every later one starts at the height on the screen. */
   const grow = (mesh: Massing | null, byHand: boolean) => {
@@ -287,7 +290,7 @@ export async function createPlotMap(container: HTMLElement, signal: AbortSignal)
     clearTimeout(arriving);
     if (first && topM && !byHand && !calm()) {
       objects.setGrown(0, 0);
-      arriving = window.setTimeout(() => height.follow(topM, false), ARRIVE_MS * 0.55);
+      arriving = window.setTimeout(() => height.follow(topM, false), ARRIVE_MS * 0.55 * pace());
     } else if (topM) height.follow(topM, byHand);
     else height.reset();
   };
@@ -690,9 +693,19 @@ export async function createPlotMap(container: HTMLElement, signal: AbortSignal)
     return cityRound;
   };
   let touched = false; // somebody moved the map since the last ready-made view
+  /** What lies over the map. The card of the demo does too, and the building has to stay clear of it. */
+  const room = (w: number) => {
+    const at = taken(useStore.getState(), w);
+    const { cinema, mode, bare } = useStore.getState();
+    if (!cinema || mode !== 'edit') return at;
+    if (sizeOf(w) !== 'phone') return { ...at, bottom: at.bottom + 120 * uiScale() };
+    if (cinema === 'high') return { ...at, top: at.top + 140 };
+    return bare ? { ...at, bottom: at.bottom + 110 } : at; // it lies over the sheet
+  };
+  let arrivesAt = 0; // when the camera is where it was sent
   const middleOfFree = (): Vec2 => {
     const { clientWidth: w, clientHeight: h } = map.getContainer();
-    const t = taken(useStore.getState(), w);
+    const t = room(w);
     return [(t.left + w - t.right) / 2, (t.top + h - t.bottom) / 2];
   };
   let freeAt: Vec2 = [0, 0];
@@ -706,19 +719,21 @@ export async function createPlotMap(container: HTMLElement, signal: AbortSignal)
     map.panBy([was[0] - now[0], was[1] - now[1]], { duration: 420, easing: glide });
   };
   /** Moves the camera for one of the ready-made views. */
-  const frameCamera = (to: Look, duration = 700) => {
+  const frameCamera = (to: Look, usual = 700) => {
     if (to === 'street') return; // drawn by itself, over the map
+    const duration = usual * pace();
+    arrivesAt = performance.now() + duration;
     const { input, massing, mode } = useStore.getState();
     const { clientWidth: w, clientHeight: h } = map.getContainer();
     const wide = sizeOf(w) !== 'phone';
-    const over = taken(useStore.getState(), w);
+    const over = room(w);
     [touched, freeAt] = [false, middleOfFree()];
     if (to === 'area' || !input || mode !== 'edit') {
       const [west, south, east, north] = MAPPED_AREA;
       const [[x0, y0], [x1, y1]] = [toLocal(frame, [west, south]), toLocal(frame, [east, north])];
       const zoom = Math.log2(metresPerPixel(0) / Math.max((x1 - x0) / (w - over.left - over.right - 40), (y1 - y0) / (h - over.top - over.bottom - 20)));
       map.easeTo({
-        center: [(west + east) / 2, (south + north) / 2], duration,
+        center: [(west + east) / 2, (south + north) / 2], duration, easing: glide,
         ...(mode !== 'edit' ? { // looking for land: straight down, so no building hides an empty plot
           zoom: zoom + (wide ? 0 : 0.8), pitch: 0, bearing: 0 } : { zoom: zoom + (wide ? 0.8 : 1.2), pitch: 48, bearing: -12 }),
         padding: { left: over.left, right: over.right, top: over.top, bottom: over.bottom },
@@ -813,11 +828,11 @@ export async function createPlotMap(container: HTMLElement, signal: AbortSignal)
     const { near } = useStore.getState();
     if (!near) return;
     const { clientWidth: w, clientHeight: h } = map.getContainer();
-    const side = Math.max(30, taken(useStore.getState(), w).left);
+    const side = Math.max(30, room(w).left);
     const [x0, y0, x1, y1] = bounds(near.lines.flat());
     const fits = Math.log2(metresPerPixel(0) / Math.max((x1 - x0) / (w - side - 90), (y1 - y0) / (h - 140), 0.01));
     map.easeTo({
-      center: [...toLngLat(frame, [(x0 + x1) / 2, (y0 + y1) / 2])], zoom: Math.max(drawing() ? DRAW_ZOOM : 15.2, Math.min(17.6, fits)), pitch: 0, bearing: 0, duration: 900,
+      center: [...toLngLat(frame, [(x0 + x1) / 2, (y0 + y1) / 2])], zoom: Math.max(drawing() ? DRAW_ZOOM : 15.2, Math.min(17.6, fits)), pitch: 0, bearing: 0, duration: 900 * pace(), easing: glide,
       padding: { left: side, right: 20, top: 30, bottom: 30 },
     });
   };
@@ -842,17 +857,25 @@ export async function createPlotMap(container: HTMLElement, signal: AbortSignal)
   };
 
   // ---- Turning round the plot ----
-  let spinId = 0;
+  let [spinId, swayed] = [0, 0];
+  const swayAt = (ms: number) => 13 * Math.min(1, ms / 5000) * Math.sin((ms / 27_000) * 2 * Math.PI);
   const spinStep = (last: number) => {
     spinId = requestAnimationFrame((now) => {
       if (!useStore.getState().spinning) return;
-      map.setBearing(map.getBearing() + Math.min(100, now - last) * 0.014); // once round in about 25 seconds
+      const ms = Math.min(100, now - last);
+      if (!useStore.getState().cinema) map.setBearing(map.getBearing() + ms * 0.014); // once round in about 25 seconds
+      else if (now > arrivesAt) { // for the demo a slow sway to both sides, so it never turns behind a neighbour
+        swayed += ms;
+        map.setBearing(map.getBearing() + swayAt(swayed) - swayAt(swayed - ms));
+      }
       spinStep(now);
     });
   };
   const startSpin = () => {
-    touched = true;
-    if (map.getPitch() < 30) map.jumpTo({ pitch: 55 });
+    if (!useStore.getState().cinema) {
+      touched = true;
+      if (map.getPitch() < 30) map.jumpTo({ pitch: 55 });
+    }
     spinStep(performance.now());
   };
   for (const event of ['mousedown', 'touchstart', 'wheel'] as const) map.on(event, () => spin(false));
@@ -1058,7 +1081,7 @@ export async function createPlotMap(container: HTMLElement, signal: AbortSignal)
     const right = Math.max(...own.map((i) => at[i].x));
     const left = Math.min(...own.map((i) => at[i].left)) - 18; // the legal limit is written on the other side
     const put = new Map(spread(own.map((i) => ({ x: right, y: at[i].y }))).map((p, k) => [own[k], p]));
-    const over = taken(useStore.getState(), w); // the panels
+    const over = room(w); // the panels
     const phone = sizeOf(w) === 'phone'; // no room at the side, where the colours are listed: one label above the roof
     tags.forEach((t, i) => {
       if (pinned(t.tag.kind)) {
@@ -1135,7 +1158,7 @@ export async function createPlotMap(container: HTMLElement, signal: AbortSignal)
       const from = map.getCanvas();
       const { clientWidth: w } = map.getContainer();
       const scale = from.width / w;
-      const over = taken(useStore.getState(), w); // panels lie over these parts
+      const over = room(w); // panels lie over these parts
       const left = over.left * scale;
       const to = document.createElement('canvas');
       [to.width, to.height] = [from.width - left - over.right * scale, from.height];
@@ -1198,6 +1221,8 @@ export async function createPlotMap(container: HTMLElement, signal: AbortSignal)
   markLand();
   sync();
   writeTags();
+  onScreen.of = (p) => { const { x, y } = map.project([...p]); return [x, y]; };
+  signal.addEventListener('abort', () => { onScreen.of = null; }, { once: true });
   if (import.meta.env.DEV) Object.assign(window, { asok: { map, useStore, frameTimes, envelopeMesh, frame, land, layer, city } });
   return { online, scene: { parts, data } };
 }

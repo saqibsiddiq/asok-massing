@@ -270,7 +270,7 @@ dialog.about h2 { margin: 0; padding: 0; border: 0; font-size: 22px; letter-spac
 .panel .newhere .link { color: var(--ink); font-weight: 600; }
 
 /* Everything over the map grows with the window. The map, and what sits on its own spot there, does not. */
-main > :not(.map, .street, .tour, .tourring, .demoshield), .street > :not(.eye), .tour > *, body > dialog, .maplibregl-ctrl-bottom-right { zoom: var(--ui); }
+main > :not(.map, .street, .tour, .tourring, .demoshield, .demoring, .demohand), .street > :not(.eye), .tour > *, body > dialog, .maplibregl-ctrl-bottom-right { zoom: var(--ui); }
 
 /* Drawing a plot */
 main[data-mode='draw'] .dot { box-sizing: border-box; width: 18px; height: 18px; border-width: 4px; box-shadow: 0 1px 4px rgb(27 25 22 / 35%); pointer-events: auto; cursor: grab; }

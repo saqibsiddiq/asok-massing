@@ -77,6 +77,7 @@ interface State {
   done: string | null; // the same, for something that worked
   camera: { look: Look; turn: number; at: number }; // `at` goes up with every request
   spinning: boolean;
+  cinema: 'high' | 'low' | null; // the demo is playing, so the camera is slow and leaves room for its card, which on a phone is at the top or at the bottom
   bare: boolean; // everything but the compass is out of the way
   panels: Panels;
   calm: boolean; // the second look, with one sentence in place of the panels
@@ -117,7 +118,7 @@ interface State {
 const NONE: State['designs'] = { A: null, B: null, C: null };
 export const useStore = create<State>(() => ({
   input: null, draft: null, past: [], future: [], solution: null, revision: 0, numbers: null,
-  mode: 'browse', fresh: false, focus: null, hover: null, asks: readAsks(), tip: null, done: null, camera: { look: 'above', turn: 0, at: 0 }, spinning: false, bare: false, panels: PANELS, calm: readCalm(), drawer: null, word: null, marks: [], seek: null, zoomed: { by: 0, at: 0 }, shaping: false,
+  mode: 'browse', fresh: false, focus: null, hover: null, asks: readAsks(), tip: null, done: null, camera: { look: 'above', turn: 0, at: 0 }, spinning: false, cinema: null, bare: false, panels: PANELS, calm: readCalm(), drawer: null, word: null, marks: [], seek: null, zoomed: { by: 0, at: 0 }, shaping: false,
   points: [], selected: null, shown: 'A', picked: false, designs: NONE, least: null, mostM2: null, plainM2: null, tower: true, mostShops: null, massing: null, view: { envelope: true, context: true, sizes: true, evening: false, colour: false }, rule: null, replaced: [], sun: null, site: null, shaded: null, sunLost: null, prices: {}, report: null, popup: null, near: null, notice: null, ready: false, drawn: false,
 }));
 const { getState: get, setState: set } = useStore;
